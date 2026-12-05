@@ -25,6 +25,20 @@ definitions/SupplyTypes.json
 definitions/firm-types.json
  - list of legal firm type identifiers
 
+Save Files
+----------
+
+Save files normally live in the "saves" directory, and they are json files holding the current
+state for a single simulation instance.  They have the following schema:
+
+ - firms: list
+   - name: firm name
+   - firm-type: firm type, must be listed in definitions/firm-types.json
+   - money: floating point money of the firm.
+   - supplies: (list)
+     - symbol: supply identifier
+     - count: integer count of this supply
+   - formulas: list of formula names (must be in ProductionRules.json) to be run
 
 
 Validating Definitions

@@ -2,7 +2,7 @@
     "firms": [
 	{
 	    "name": "workers",
-	    "type": "workers",
+	    "firm-type": "workers",
 	    "money": 100.0,
 	    "supplies": [
 		{
@@ -24,7 +24,7 @@
 	},
 	{
 	    "name": "farm1",
-	    "type": "farm",
+	    "firm-type": "farm",
 	    "money": 10.0,
 	    "supplies": [
 		{
@@ -46,7 +46,7 @@
 	},
 	{
 	    "name": "farm2",
-	    "type": "farm",
+	    "firm-type": "farm",
 	    "money": 10.0,
 	    "supplies": [
 		{
@@ -68,7 +68,7 @@
 	},
 	{
 	    "name": "Westons",
-	    "type": "industrial",
+	    "firm-type": "industrial",
 	    "money": 10.0,
 	    "supplies": [
 		{
@@ -94,7 +94,7 @@
 	},
 	{
 	    "name": "Ontario Hydro",
-	    "type": "power",
+	    "firm-type": "power",
 	    "money": 10.0,
 	    "supplies": [
 		{
@@ -108,7 +108,7 @@
 	},
 	{
 	    "name": "Gizmo Inc",
-	    "type": "industrial",
+	    "firm-type": "industrial",
 	    "money": 10.0,
 	    "supplies": [
 		{
@@ -130,7 +130,7 @@
 	},
 	{
 	    "name": "Stelco",
-	    "type": "industrial",
+	    "firm-type": "industrial",
 	    "money": 10.0,
 	    "supplies": [
 		{
@@ -156,7 +156,7 @@
 	},
 	{
 	    "name": "WSI Mines",
-	    "type": "mine",
+	    "firm-type": "mine",
 	    "money": 10.0,
 	    "supplies": [
 		{
@@ -178,7 +178,7 @@
 	},
 	{
 	    "name": "IronOreCo",
-	    "type": "mine",
+	    "firm-type": "mine",
 	    "money": 10.0,
 	    "supplies": [
 		{
