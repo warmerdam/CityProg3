@@ -1,0 +1,74 @@
+"""Data models and exceptions for CityProg3 definitions."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Mapping
+
+
+class ValidationError(ValueError):
+    """Raised when a definition file fails schema or reference validation."""
+
+    def __init__(self, errors: list[str], source: str | None = None) -> None:
+        self.errors = list(errors)
+        self.source = source
+        header = f"Validation failed for {source}" if source else "Validation failed"
+        details = "\n".join(f"  - {err}" for err in self.errors)
+        super().__init__(f"{header} ({len(self.errors)} error(s)):\n{details}")
+
+
+@dataclass(frozen=True)
+class SupplyType:
+    """A supply type entry from SupplyTypes.json."""
+
+    name: str
+    symbol: str
+    description: str = ""
+
+
+@dataclass(frozen=True)
+class Formula:
+    """Parsed representation of a production rule formula."""
+
+    raw: str
+    inputs: Mapping[str, int]
+    outputs: Mapping[str, int]
+
+    @property
+    def symbols(self) -> frozenset[str]:
+        """All supply symbols referenced in inputs or outputs."""
+        return frozenset(self.inputs.keys()) | frozenset(self.outputs.keys())
+
+
+@dataclass(frozen=True)
+class ProductionRule:
+    """A production rule entry from ProductionRules.json."""
+
+    name: str
+    formula: Formula
+    firm_types: tuple[str, ...]
+
+    @property
+    def allows_all_firm_types(self) -> bool:
+        """True if this rule can be used by any firm type ('*')."""
+        return "*" in self.firm_types
+
+    def allows_firm_type(self, firm_type: str) -> bool:
+        """Return True if the given firm type is allowed to use this rule."""
+        return self.allows_all_firm_types or firm_type in self.firm_types
+
+
+@dataclass(frozen=True)
+class Definitions:
+    """Combined validated simulation definitions."""
+
+    supply_types: tuple[SupplyType, ...]
+    production_rules: tuple[ProductionRule, ...]
+
+    @property
+    def supply_types_by_symbol(self) -> dict[str, SupplyType]:
+        return {st.symbol: st for st in self.supply_types}
+
+    @property
+    def production_rules_by_name(self) -> dict[str, ProductionRule]:
+        return {rule.name: rule for rule in self.production_rules}
