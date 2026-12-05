@@ -1,0 +1,7 @@
+[
+    {
+        "name": "broken-rule",
+        "formula": "not-a-formula",
+        "firm-types": []
+    }
+]

@@ -1,0 +1,22 @@
+[
+    {
+        "name": "regular-labor",
+        "formula": "1POP + 1FOOD + 1CP ==> 1POP + 1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "mill-grain",
+        "formula": "1FT + 1LAB + 30GRAIN ==> 1FT + 30FOOD",
+        "firm-types": ["industrial", "agricultural"]
+    },
+    {
+        "name": "build-factory",
+        "formula": "3LAB + 2S ==> 1FT",
+        "firm-types": ["*"]
+    },
+    {
+        "name": "universal-craft",
+        "formula": "1LAB ==> 1CP",
+        "firm-types": "*"
+    }
+]

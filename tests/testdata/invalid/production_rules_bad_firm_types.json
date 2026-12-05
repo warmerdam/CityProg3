@@ -1,0 +1,32 @@
+[
+    {
+        "name": "empty-list",
+        "formula": "1A ==> 1B",
+        "firm-types": []
+    },
+    {
+        "name": "bare-non-wildcard-string",
+        "formula": "1A ==> 1B",
+        "firm-types": "farm"
+    },
+    {
+        "name": "non-string-item",
+        "formula": "1A ==> 1B",
+        "firm-types": [123]
+    },
+    {
+        "name": "empty-string-item",
+        "formula": "1A ==> 1B",
+        "firm-types": [""]
+    },
+    {
+        "name": "duplicate-firm-type",
+        "formula": "1A ==> 1B",
+        "firm-types": ["farm", "farm"]
+    },
+    {
+        "name": "wildcard-mixed-with-specific",
+        "formula": "1A ==> 1B",
+        "firm-types": ["*", "farm"]
+    }
+]

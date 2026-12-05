@@ -20,5 +20,36 @@ definitions/SupplyTypes.json
    - description: longer optional descriptive text explaining a supply.
    - symbol: the identifier for the supply type used in production formulas.
 
+Validating Definitions
+----------------------
 
+Use the definition loader CLI from the repository root to validate `SupplyTypes.json`
+and `ProductionRules.json` against the schemas above and verify that all supply symbols
+referenced in production formulas are defined:
+
+```bash
+python3 -m src
+```
+
+You can also validate a different directory or skip the cross-file symbol check:
+
+```bash
+python3 -m src path/to/definitions_dir
+python3 -m src --no-check-references
+```
+
+From Python, load and validate definitions with `src.load_definitions` (or individually
+with `src.load_supply_types` and `src.load_production_rules`):
+
+```python
+from src import load_definitions
+
+definitions = load_definitions("definitions")
+```
+
+To run the loader validation tests (which use fixtures in `tests/testdata`):
+
+```bash
+python3 -m unittest discover -s tests -v
+```
 

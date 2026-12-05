@@ -1,0 +1,12 @@
+[
+    {
+        "name": "Labor",
+        "description": "Regular labor.",
+        "symbol": "LAB"
+    },
+    {
+        "name": "Factory",
+        "description": "",
+        "symbol": "FT"
+    }
+]

@@ -1,0 +1,12 @@
+[
+    {
+        "name": "   ",
+        "description": 123,
+        "symbol": "1BAD"
+    },
+    {
+        "name": 42,
+        "description": null,
+        "symbol": "HAS SPACE"
+    }
+]

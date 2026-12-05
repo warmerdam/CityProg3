@@ -1,0 +1,12 @@
+[
+    {
+        "name": "mine-iron",
+        "formula": "1LAB + 1MINE ==> 1MINE + 1I",
+        "firm-types": ["mine"]
+    },
+    {
+        "name": "build-factory",
+        "formula": "3LAB + 2S ==> 1FT",
+        "firm-types": ["*"]
+    }
+]

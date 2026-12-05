@@ -1,0 +1,62 @@
+[
+    {
+        "name": "missing-separator",
+        "formula": "1POP + 1FOOD",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "no-spaces-around-arrow",
+        "formula": "1POP==>1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "multiple-arrows",
+        "formula": "1POP ==> 1LAB ==> 1FOOD",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "empty-input-side",
+        "formula": " ==> 1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "empty-output-side",
+        "formula": "1POP ==> ",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "empty-term",
+        "formula": "1POP +  ==> 1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "missing-count",
+        "formula": "POP ==> 1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "zero-count",
+        "formula": "0POP ==> 1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "negative-count",
+        "formula": "-1POP ==> 1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "decimal-count",
+        "formula": "1.5POP ==> 1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "space-in-term",
+        "formula": "1 POP ==> 1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "duplicate-side-symbol",
+        "formula": "1POP + 2POP ==> 1LAB",
+        "firm-types": ["workers"]
+    }
+]

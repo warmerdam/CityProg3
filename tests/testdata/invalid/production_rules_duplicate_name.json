@@ -1,0 +1,12 @@
+[
+    {
+        "name": "dup-rule",
+        "formula": "1A ==> 1B",
+        "firm-types": ["farm"]
+    },
+    {
+        "name": "dup-rule",
+        "formula": "1B ==> 1C",
+        "firm-types": ["farm"]
+    }
+]

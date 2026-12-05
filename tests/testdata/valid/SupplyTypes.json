@@ -1,0 +1,36 @@
+[
+    {
+        "name": "Population",
+        "description": "Ordinary working population.",
+        "symbol": "POP"
+    },
+    {
+        "name": "Labor",
+        "symbol": "LAB"
+    },
+    {
+        "name": "Food",
+        "description": "Ordinary food.",
+        "symbol": "FOOD"
+    },
+    {
+        "name": "Grain",
+        "description": "Cereal grain.",
+        "symbol": "GRAIN"
+    },
+    {
+        "name": "Consumer Product",
+        "description": "",
+        "symbol": "CP"
+    },
+    {
+        "name": "Factory",
+        "description": "",
+        "symbol": "FT"
+    },
+    {
+        "name": "Steel",
+        "description": "Refined steel.",
+        "symbol": "S"
+    }
+]
