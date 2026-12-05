@@ -7,6 +7,6 @@ test:
 	python3 -m pytest -v tests
 
 validate:
-	./scripts/cp3-validate.py definitions
+	./scripts/cp3-validate.py definitions --save saves/example_save.json
 
 

@@ -1,0 +1,61 @@
+{
+    "firms": [
+        {
+            "name": "workers",
+            "firm-type": "workers",
+            "money": 100.0,
+            "supplies": [
+                {
+                    "symbol": "POP",
+                    "count": 25
+                },
+                {
+                    "symbol": "CP",
+                    "count": 100
+                },
+                {
+                    "symbol": "FOOD",
+                    "count": 100
+                }
+            ],
+            "formulas": [
+                "regular-labor",
+                "universal-craft"
+            ]
+        },
+        {
+            "name": "mill-co",
+            "firm-type": "industrial",
+            "money": 25.5,
+            "supplies": [
+                {
+                    "symbol": "FT",
+                    "count": 1
+                },
+                {
+                    "symbol": "GRAIN",
+                    "count": 30
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 3
+                },
+                {
+                    "symbol": "S",
+                    "count": 2
+                }
+            ],
+            "formulas": [
+                "mill-grain",
+                "build-factory"
+            ]
+        },
+        {
+            "name": "empty-farm",
+            "firm-type": "farm",
+            "money": 0,
+            "supplies": [],
+            "formulas": []
+        }
+    ]
+}

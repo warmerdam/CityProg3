@@ -1,0 +1,32 @@
+{
+    "firms": [
+        {
+            "name": "unknown-type-firm",
+            "firm-type": "spaceport",
+            "money": 50.0,
+            "supplies": [
+                {
+                    "symbol": "IRON",
+                    "count": 2
+                }
+            ],
+            "formulas": [
+                "teleport-goods"
+            ]
+        },
+        {
+            "name": "wrong-rule-farm",
+            "firm-type": "farm",
+            "money": 10.0,
+            "supplies": [
+                {
+                    "symbol": "LAB",
+                    "count": 1
+                }
+            ],
+            "formulas": [
+                "mill-grain"
+            ]
+        }
+    ]
+}

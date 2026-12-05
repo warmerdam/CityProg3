@@ -1,0 +1,40 @@
+{
+    "firms": [
+        {
+            "name": "bad-supplies-firm",
+            "firm-type": "workers",
+            "money": 10.0,
+            "supplies": [
+                "not-an-object",
+                {
+                    "symbol": "POP",
+                    "extra": 1
+                },
+                {
+                    "symbol": "1BAD",
+                    "count": 1.5
+                },
+                {
+                    "symbol": "LAB",
+                    "count": true
+                },
+                {
+                    "symbol": "FOOD",
+                    "count": -2
+                },
+                {
+                    "symbol": "GRAIN",
+                    "count": 5
+                },
+                {
+                    "symbol": "GRAIN",
+                    "count": 10
+                }
+            ],
+            "formulas": [
+                123,
+                "   "
+            ]
+        }
+    ]
+}

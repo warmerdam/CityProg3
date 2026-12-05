@@ -73,3 +73,25 @@ class Definitions:
     @property
     def production_rules_by_name(self) -> dict[str, ProductionRule]:
         return {rule.name: rule for rule in self.production_rules}
+
+
+@dataclass(frozen=True)
+class Firm:
+    """A firm entry from a save file."""
+
+    name: str
+    firm_type: str
+    money: float
+    supplies: Mapping[str, int]
+    formulas: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class SaveState:
+    """Validated state loaded from a CityProg3 save file."""
+
+    firms: tuple[Firm, ...]
+
+    @property
+    def firms_by_name(self) -> dict[str, Firm]:
+        return {firm.name: firm for firm in self.firms}

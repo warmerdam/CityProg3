@@ -12,7 +12,9 @@ from pathlib import Path
 
 from cityprog3 import (
     Definitions,
+    Firm,
     ProductionRule,
+    SaveState,
     SupplyType,
     ValidationError,
     find_undefined_firm_types,
@@ -20,10 +22,12 @@ from cityprog3 import (
     load_definitions,
     load_firm_types,
     load_production_rules,
+    load_save,
     load_supply_types,
     parse_formula,
     validate_rule_firm_types,
     validate_rule_symbols,
+    validate_save_references,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -239,6 +243,99 @@ class FirmTypesValidationTests(unittest.TestCase):
             load_firm_types(TESTDATA_DIR / "does_not_exist.json")
 
 
+class SaveFileValidationTests(unittest.TestCase):
+    def test_loads_valid_save_fixture_and_validates_references(self) -> None:
+        defs = load_definitions(VALID_DIR, check_references=True)
+        save_state = load_save(VALID_DIR / "save.json", definitions=defs)
+
+        self.assertIsInstance(save_state, SaveState)
+        self.assertEqual(len(save_state.firms), 3)
+
+        workers = save_state.firms_by_name["workers"]
+        self.assertIsInstance(workers, Firm)
+        self.assertEqual(workers.firm_type, "workers")
+        self.assertEqual(workers.money, 100.0)
+        self.assertEqual(dict(workers.supplies), {"POP": 25, "CP": 100, "FOOD": 100})
+        self.assertEqual(workers.formulas, ("regular-labor", "universal-craft"))
+
+        empty_farm = save_state.firms_by_name["empty-farm"]
+        self.assertEqual(empty_farm.money, 0.0)
+        self.assertEqual(dict(empty_farm.supplies), {})
+        self.assertEqual(empty_farm.formulas, ())
+
+    def test_rejects_malformed_json(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_save(INVALID_DIR / "malformed_json.json")
+        self.assertIn("Invalid JSON", str(ctx.exception))
+
+    def test_rejects_non_object_root(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_save(INVALID_DIR / "save_not_object.json")
+        self.assertIn("JSON object", str(ctx.exception))
+
+    def test_rejects_missing_and_extra_root_fields(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_save(INVALID_DIR / "save_missing_and_extra_root_fields.json")
+        message = str(ctx.exception)
+        self.assertIn("missing required field(s): firms", message)
+        self.assertIn("unexpected field(s): name", message)
+
+    def test_rejects_firms_not_list(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_save(INVALID_DIR / "save_firms_not_list.json")
+        self.assertIn("firms: must be a list", str(ctx.exception))
+
+    def test_rejects_bad_firm_fields(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_save(INVALID_DIR / "save_bad_firm_fields.json")
+        joined = "\n".join(ctx.exception.errors)
+        self.assertIn("firms[0]: expected an object", joined)
+        self.assertIn("missing required field(s): firm-type, formulas, money, supplies", joined)
+        self.assertIn("unexpected field(s): extra", joined)
+        self.assertIn("wildcard '*'", joined)
+        self.assertIn("firms[2].money: must be a floating point number", joined)
+        self.assertIn("duplicate firm name 'bad-values'", joined)
+        self.assertIn("leading or trailing whitespace", joined)
+
+    def test_rejects_bad_supplies_and_formulas(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_save(INVALID_DIR / "save_bad_supplies_and_formulas.json")
+        joined = "\n".join(ctx.exception.errors)
+        self.assertIn("supplies[0]: expected an object", joined)
+        self.assertIn("missing required field(s): count", joined)
+        self.assertIn("unexpected field(s): extra", joined)
+        self.assertIn("'1BAD'", joined)
+        self.assertIn("must be an integer, got float", joined)
+        self.assertIn("must be an integer, got bool", joined)
+        self.assertIn("must be a non-negative integer", joined)
+        self.assertIn("duplicate supply symbol 'GRAIN'", joined)
+        self.assertIn("formulas[0]: must be a non-empty string", joined)
+        self.assertIn("formulas[1]: must be a non-empty string", joined)
+
+    def test_rejects_undefined_references_and_disallowed_formula(self) -> None:
+        defs = load_definitions(VALID_DIR, check_references=True)
+        # Schema alone is valid
+        save_state = load_save(INVALID_DIR / "save_bad_references.json")
+        self.assertEqual(len(save_state.firms), 2)
+
+        # Cross-reference validation catches all 4 issues
+        with self.assertRaises(ValidationError) as ctx:
+            validate_save_references(save_state, defs)
+        joined = "\n".join(ctx.exception.errors)
+        self.assertEqual(len(ctx.exception.errors), 4)
+        self.assertIn("undefined firm-type 'spaceport'", joined)
+        self.assertIn("undefined supply symbol 'IRON'", joined)
+        self.assertIn("undefined formula 'teleport-goods'", joined)
+        self.assertIn("formula 'mill-grain' is not allowed for this firm type", joined)
+
+        with self.assertRaises(ValidationError):
+            load_save(INVALID_DIR / "save_bad_references.json", definitions=defs)
+
+    def test_missing_file_raises_file_not_found(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            load_save(TESTDATA_DIR / "does_not_exist.json")
+
+
 class CrossReferenceAndCLITests(unittest.TestCase):
     def test_load_definitions_valid_fixture_directory(self) -> None:
         defs = load_definitions(VALID_DIR, check_references=True)
@@ -353,7 +450,7 @@ class CrossReferenceAndCLITests(unittest.TestCase):
     def test_validate_script_is_executable_and_runs_directly(self) -> None:
         self.assertTrue(os.access(VALIDATE_SCRIPT, os.X_OK))
         completed = subprocess.run(
-            [str(VALIDATE_SCRIPT), str(VALID_DIR)],
+            [str(VALIDATE_SCRIPT), str(VALID_DIR), "--save", str(VALID_DIR / "save.json")],
             capture_output=True,
             text=True,
             check=False,
@@ -362,6 +459,70 @@ class CrossReferenceAndCLITests(unittest.TestCase):
         self.assertIn("7 supply types", completed.stdout)
         self.assertIn("4 firm types", completed.stdout)
         self.assertIn("4 production rules", completed.stdout)
+        self.assertIn("3 firms", completed.stdout)
+        self.assertIn("references match definitions", completed.stdout)
+
+    def test_cli_save_validation_flags_and_errors(self) -> None:
+        # Valid save via -d and -s
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            rc = main(["-d", str(VALID_DIR), "-s", str(VALID_DIR / "save.json")])
+        self.assertEqual(rc, 0)
+        self.assertIn("3 firms", stdout.getvalue())
+        self.assertEqual(stderr.getvalue(), "")
+
+        # Valid save passed as positional .json target with -d
+        stdout_pos = io.StringIO()
+        stderr_pos = io.StringIO()
+        with redirect_stdout(stdout_pos), redirect_stderr(stderr_pos):
+            rc_pos = main(["-d", str(VALID_DIR), str(VALID_DIR / "save.json")])
+        self.assertEqual(rc_pos, 0)
+        self.assertIn("references match definitions", stdout_pos.getvalue())
+        self.assertEqual(stderr_pos.getvalue(), "")
+
+        # Bad references: fails normally, passes with --no-check-references
+        stdout_ref = io.StringIO()
+        stderr_ref = io.StringIO()
+        with redirect_stdout(stdout_ref), redirect_stderr(stderr_ref):
+            rc_ref = main(
+                [str(VALID_DIR), "--save", str(INVALID_DIR / "save_bad_references.json")]
+            )
+        self.assertEqual(rc_ref, 1)
+        err = stderr_ref.getvalue()
+        self.assertIn("undefined firm-type 'spaceport'", err)
+        self.assertIn("undefined supply symbol 'IRON'", err)
+        self.assertIn("undefined formula 'teleport-goods'", err)
+        self.assertIn("not allowed for this firm type", err)
+
+        stdout_noref = io.StringIO()
+        stderr_noref = io.StringIO()
+        with redirect_stdout(stdout_noref), redirect_stderr(stderr_noref):
+            rc_noref = main(
+                [
+                    str(VALID_DIR),
+                    "--save",
+                    str(INVALID_DIR / "save_bad_references.json"),
+                    "--no-check-references",
+                ]
+            )
+        self.assertEqual(rc_noref, 0)
+        self.assertEqual(stderr_noref.getvalue(), "")
+
+        # Invalid save schema fails even with --no-check-references
+        stdout_bad = io.StringIO()
+        stderr_bad = io.StringIO()
+        with redirect_stdout(stdout_bad), redirect_stderr(stderr_bad):
+            rc_bad = main(
+                [
+                    str(VALID_DIR),
+                    "--save",
+                    str(INVALID_DIR / "save_bad_firm_fields.json"),
+                    "--no-check-references",
+                ]
+            )
+        self.assertEqual(rc_bad, 1)
+        self.assertIn("save_bad_firm_fields.json", stderr_bad.getvalue())
 
 
 if __name__ == "__main__":

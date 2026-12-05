@@ -1,0 +1,23 @@
+{
+    "firms": [
+        "not-a-firm",
+        {
+            "name": "incomplete",
+            "extra": 1
+        },
+        {
+            "name": "bad-values",
+            "firm-type": "*",
+            "money": true,
+            "supplies": {},
+            "formulas": "regular-labor"
+        },
+        {
+            "name": "bad-values",
+            "firm-type": " workers ",
+            "money": "10.0",
+            "supplies": [],
+            "formulas": []
+        }
+    ]
+}

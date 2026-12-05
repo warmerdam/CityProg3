@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from types import MappingProxyType
@@ -10,8 +11,10 @@ from typing import Any, Sequence
 
 from .models import (
     Definitions,
+    Firm,
     Formula,
     ProductionRule,
+    SaveState,
     SupplyType,
     ValidationError,
 )
@@ -25,6 +28,15 @@ SUPPLY_TYPE_REQUIRED_FIELDS = frozenset({"name", "symbol"})
 
 PRODUCTION_RULE_ALLOWED_FIELDS = frozenset({"name", "formula", "firm-types"})
 PRODUCTION_RULE_REQUIRED_FIELDS = frozenset({"name", "formula", "firm-types"})
+
+SAVE_ALLOWED_FIELDS = frozenset({"firms"})
+SAVE_REQUIRED_FIELDS = frozenset({"firms"})
+
+FIRM_ALLOWED_FIELDS = frozenset({"name", "firm-type", "money", "supplies", "formulas"})
+FIRM_REQUIRED_FIELDS = frozenset({"name", "firm-type", "money", "supplies", "formulas"})
+
+FIRM_SUPPLY_ALLOWED_FIELDS = frozenset({"symbol", "count"})
+FIRM_SUPPLY_REQUIRED_FIELDS = frozenset({"symbol", "count"})
 
 
 def _load_json_file(path: Path) -> Any:
@@ -483,3 +495,285 @@ def load_definitions(
         production_rules=tuple(production_rules),
         firm_types=tuple(firm_types),
     )
+
+
+def _validate_firm_supplies(
+    value: Any, prefix: str
+) -> tuple[MappingProxyType[str, int] | None, list[str]]:
+    """Validate a firm's 'supplies' list against the save file schema."""
+    if not isinstance(value, list):
+        return None, [
+            f"{prefix}.supplies: must be a list, got {type(value).__name__}"
+        ]
+
+    errors: list[str] = []
+    supplies: dict[str, int] = {}
+
+    for s_index, item in enumerate(value):
+        s_prefix = f"{prefix}.supplies[{s_index}]"
+        if not isinstance(item, dict):
+            errors.append(f"{s_prefix}: expected an object, got {type(item).__name__}")
+            continue
+
+        unknown_fields = sorted(set(item.keys()) - FIRM_SUPPLY_ALLOWED_FIELDS)
+        if unknown_fields:
+            errors.append(
+                f"{s_prefix}: unexpected field(s): {', '.join(unknown_fields)}"
+            )
+
+        missing_fields = sorted(FIRM_SUPPLY_REQUIRED_FIELDS - set(item.keys()))
+        if missing_fields:
+            errors.append(
+                f"{s_prefix}: missing required field(s): {', '.join(missing_fields)}"
+            )
+
+        item_valid = not unknown_fields and not missing_fields
+
+        symbol = item.get("symbol")
+        if "symbol" in item:
+            if not isinstance(symbol, str) or not symbol:
+                errors.append(f"{s_prefix}.symbol: must be a non-empty string")
+                item_valid = False
+            elif not SYMBOL_PATTERN.match(symbol):
+                errors.append(
+                    f"{s_prefix}.symbol: {symbol!r} must start with a letter and contain "
+                    f"only ASCII letters, digits, or underscores"
+                )
+                item_valid = False
+            elif symbol in supplies:
+                errors.append(
+                    f"{s_prefix}.symbol: duplicate supply symbol {symbol!r} for firm"
+                )
+                item_valid = False
+
+        count = item.get("count")
+        if "count" in item:
+            if isinstance(count, bool) or not isinstance(count, int):
+                errors.append(
+                    f"{s_prefix}.count: must be an integer, got {type(count).__name__}"
+                )
+                item_valid = False
+            elif count < 0:
+                errors.append(f"{s_prefix}.count: must be a non-negative integer")
+                item_valid = False
+
+        if item_valid:
+            supplies[symbol] = count
+
+    if errors:
+        return None, errors
+
+    return MappingProxyType(supplies), []
+
+
+def _validate_firm_formulas(
+    value: Any, prefix: str
+) -> tuple[tuple[str, ...] | None, list[str]]:
+    """Validate a firm's 'formulas' list against the save file schema."""
+    if not isinstance(value, list):
+        return None, [
+            f"{prefix}.formulas: must be a list, got {type(value).__name__}"
+        ]
+
+    errors: list[str] = []
+    formulas: list[str] = []
+
+    for f_index, entry in enumerate(value):
+        if not isinstance(entry, str) or not entry.strip():
+            errors.append(
+                f"{prefix}.formulas[{f_index}]: must be a non-empty string"
+            )
+            continue
+        formulas.append(entry)
+
+    if errors:
+        return None, errors
+
+    return tuple(formulas), []
+
+
+def validate_save(data: Any, *, source: str | None = None) -> SaveState:
+    """Validate parsed JSON data against the save file schema in README.md."""
+    if not isinstance(data, dict):
+        raise ValidationError(
+            [f"Root value must be a JSON object, got {type(data).__name__}"],
+            source=source,
+        )
+
+    errors: list[str] = []
+
+    unknown_root = sorted(set(data.keys()) - SAVE_ALLOWED_FIELDS)
+    if unknown_root:
+        errors.append(f"Root: unexpected field(s): {', '.join(unknown_root)}")
+
+    missing_root = sorted(SAVE_REQUIRED_FIELDS - set(data.keys()))
+    if missing_root:
+        errors.append(f"Root: missing required field(s): {', '.join(missing_root)}")
+
+    if "firms" not in data:
+        raise ValidationError(errors, source=source)
+
+    raw_firms = data["firms"]
+    if not isinstance(raw_firms, list):
+        errors.append(f"firms: must be a list, got {type(raw_firms).__name__}")
+        raise ValidationError(errors, source=source)
+
+    firms: list[Firm] = []
+    seen_names: dict[str, int] = {}
+
+    for index, item in enumerate(raw_firms):
+        prefix = f"firms[{index}]"
+        if not isinstance(item, dict):
+            errors.append(f"{prefix}: expected an object, got {type(item).__name__}")
+            continue
+
+        unknown_fields = sorted(set(item.keys()) - FIRM_ALLOWED_FIELDS)
+        if unknown_fields:
+            errors.append(f"{prefix}: unexpected field(s): {', '.join(unknown_fields)}")
+
+        missing_fields = sorted(FIRM_REQUIRED_FIELDS - set(item.keys()))
+        if missing_fields:
+            errors.append(
+                f"{prefix}: missing required field(s): {', '.join(missing_fields)}"
+            )
+
+        item_valid = not unknown_fields and not missing_fields
+
+        name = item.get("name")
+        if "name" in item:
+            if not isinstance(name, str) or not name.strip():
+                errors.append(f"{prefix}.name: must be a non-empty string")
+                item_valid = False
+            elif name in seen_names:
+                errors.append(
+                    f"{prefix}.name: duplicate firm name {name!r} "
+                    f"(first defined at firms[{seen_names[name]}])"
+                )
+                item_valid = False
+            else:
+                seen_names[name] = index
+
+        firm_type = item.get("firm-type")
+        if "firm-type" in item:
+            if not isinstance(firm_type, str) or not firm_type.strip():
+                errors.append(f"{prefix}.firm-type: must be a non-empty string")
+                item_valid = False
+            elif firm_type != firm_type.strip():
+                errors.append(
+                    f"{prefix}.firm-type: {firm_type!r} must not have leading or trailing whitespace"
+                )
+                item_valid = False
+            elif firm_type == "*":
+                errors.append(
+                    f"{prefix}.firm-type: wildcard '*' is not a valid firm type for a firm"
+                )
+                item_valid = False
+
+        money = item.get("money")
+        money_float: float | None = None
+        if "money" in item:
+            if isinstance(money, bool) or not isinstance(money, (int, float)):
+                errors.append(
+                    f"{prefix}.money: must be a floating point number, got {type(money).__name__}"
+                )
+                item_valid = False
+            elif not math.isfinite(money):
+                errors.append(f"{prefix}.money: must be a finite number")
+                item_valid = False
+            else:
+                money_float = float(money)
+
+        supplies: MappingProxyType[str, int] | None = None
+        if "supplies" in item:
+            supplies, supply_errors = _validate_firm_supplies(item["supplies"], prefix)
+            if supply_errors:
+                errors.extend(supply_errors)
+                item_valid = False
+
+        formulas: tuple[str, ...] | None = None
+        if "formulas" in item:
+            formulas, formula_errors = _validate_firm_formulas(item["formulas"], prefix)
+            if formula_errors:
+                errors.extend(formula_errors)
+                item_valid = False
+
+        if (
+            item_valid
+            and money_float is not None
+            and supplies is not None
+            and formulas is not None
+        ):
+            firms.append(
+                Firm(
+                    name=name,
+                    firm_type=firm_type,
+                    money=money_float,
+                    supplies=supplies,
+                    formulas=formulas,
+                )
+            )
+
+    if errors:
+        raise ValidationError(errors, source=source)
+
+    return SaveState(firms=tuple(firms))
+
+
+def validate_save_references(
+    save_state: SaveState,
+    definitions: Definitions,
+    *,
+    source: str | None = None,
+) -> None:
+    """Validate that a save file's firm-types, supplies, and formulas exist in definitions."""
+    known_firm_types = set(definitions.firm_types)
+    known_supplies = set(definitions.supply_types_by_symbol.keys())
+    rules_by_name = definitions.production_rules_by_name
+
+    errors: list[str] = []
+
+    for firm in save_state.firms:
+        firm_type_valid = firm.firm_type in known_firm_types
+        if not firm_type_valid:
+            errors.append(
+                f"Firm {firm.name!r}: undefined firm-type {firm.firm_type!r} "
+                f"(not in firm-types.json)"
+            )
+
+        for symbol in firm.supplies:
+            if symbol not in known_supplies:
+                errors.append(
+                    f"Firm {firm.name!r}: undefined supply symbol {symbol!r} "
+                    f"(not in SupplyTypes.json)"
+                )
+
+        for formula_name in firm.formulas:
+            rule = rules_by_name.get(formula_name)
+            if rule is None:
+                errors.append(
+                    f"Firm {firm.name!r}: undefined formula {formula_name!r} "
+                    f"(not in ProductionRules.json)"
+                )
+            elif firm_type_valid and not rule.allows_firm_type(firm.firm_type):
+                errors.append(
+                    f"Firm {firm.name!r} (firm-type {firm.firm_type!r}): "
+                    f"formula {formula_name!r} is not allowed for this firm type"
+                )
+
+    if errors:
+        raise ValidationError(errors, source=source)
+
+
+def load_save(
+    path: str | Path,
+    definitions: Definitions | None = None,
+) -> SaveState:
+    """Load and validate a save file from disk, optionally validating against definitions."""
+    file_path = Path(path)
+    data = _load_json_file(file_path)
+    save_state = validate_save(data, source=str(file_path))
+
+    if definitions is not None:
+        validate_save_references(save_state, definitions, source=str(file_path))
+
+    return save_state

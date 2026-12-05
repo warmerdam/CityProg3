@@ -41,8 +41,8 @@ state for a single simulation instance.  They have the following schema:
    - formulas: list of formula names (must be in ProductionRules.json) to be run
 
 
-Validating Definitions
-----------------------
+Validating Definitions and Save Files
+-------------------------------------
 
 Use the `scripts/cp3-validate.py` CLI script from the repository root to validate
 `SupplyTypes.json`, `firm-types.json`, and `ProductionRules.json` against the schemas
@@ -59,10 +59,19 @@ Or via `make`:
 make validate
 ```
 
-You can also validate a different directory or skip the cross-file reference checks:
+To also validate one or more save files against the save schema and the definitions
+(confirming all firm types, supplies, and formulas exist and are allowed):
+
+```bash
+./scripts/cp3-validate.py --save saves/example_save.json
+./scripts/cp3-validate.py saves/example_save.json
+```
+
+You can also specify a different definitions directory or skip cross-file reference checks:
 
 ```bash
 ./scripts/cp3-validate.py path/to/definitions_dir
+./scripts/cp3-validate.py -d path/to/definitions_dir --save path/to/save.json
 ./scripts/cp3-validate.py --no-check-references
 ```
 
