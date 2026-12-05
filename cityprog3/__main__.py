@@ -1,4 +1,4 @@
-"""CLI entrypoint for `python3 -m src`."""
+"""CLI entrypoint for `python3 -m cityprog3`."""
 
 from .loader import main
 

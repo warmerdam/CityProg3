@@ -28,28 +28,14 @@ and `ProductionRules.json` against the schemas above and verify that all supply 
 referenced in production formulas are defined:
 
 ```bash
-python3 -m src
+python3 -m cityprog3
 ```
 
 You can also validate a different directory or skip the cross-file symbol check:
 
 ```bash
-python3 -m src path/to/definitions_dir
-python3 -m src --no-check-references
+python3 -m cityprog3 path/to/definitions_dir
+python3 -m cityprog3 --no-check-references
 ```
 
-From Python, load and validate definitions with `src.load_definitions` (or individually
-with `src.load_supply_types` and `src.load_production_rules`):
-
-```python
-from src import load_definitions
-
-definitions = load_definitions("definitions")
-```
-
-To run the loader validation tests (which use fixtures in `tests/testdata`):
-
-```bash
-python3 -m unittest discover -s tests -v
-```
 

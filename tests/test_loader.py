@@ -7,7 +7,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from src import (
+from cityprog3 import (
     Definitions,
     ProductionRule,
     SupplyType,
@@ -19,7 +19,7 @@ from src import (
     parse_formula,
     validate_rule_symbols,
 )
-from src.loader import main
+from cityprog3.loader import main
 
 TESTDATA_DIR = Path(__file__).resolve().parent / "testdata"
 VALID_DIR = TESTDATA_DIR / "valid"

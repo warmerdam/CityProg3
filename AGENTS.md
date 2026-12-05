@@ -7,7 +7,7 @@ A lightweight CLI tool for evaluating economic simulation production rules, writ
 ## Project layout
 
  - definitions: json files defining the different objects and production rules in the simulation.
- - src: contains all core Python code for the project.
+ - cityprog3: contains all core Python code for the project.
  - tests: all unit and integration tests
  - tests/testdata: testing data
 
