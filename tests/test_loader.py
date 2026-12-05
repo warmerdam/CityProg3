@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import importlib.util
 import io
+import os
+import subprocess
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -12,18 +15,35 @@ from cityprog3 import (
     ProductionRule,
     SupplyType,
     ValidationError,
+    find_undefined_firm_types,
     find_undefined_symbols,
     load_definitions,
+    load_firm_types,
     load_production_rules,
     load_supply_types,
     parse_formula,
+    validate_rule_firm_types,
     validate_rule_symbols,
 )
-from cityprog3.loader import main
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+VALIDATE_SCRIPT = REPO_ROOT / "scripts" / "cp3-validate.py"
+
+
+def _load_validate_cli_main():
+    spec = importlib.util.spec_from_file_location("cp3_validate", VALIDATE_SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.main
+
+
+main = _load_validate_cli_main()
 
 TESTDATA_DIR = Path(__file__).resolve().parent / "testdata"
 VALID_DIR = TESTDATA_DIR / "valid"
 UNDEFINED_SYMBOLS_DIR = TESTDATA_DIR / "undefined_symbols"
+UNDEFINED_FIRM_TYPES_DIR = TESTDATA_DIR / "undefined_firm_types"
 INVALID_DIR = TESTDATA_DIR / "invalid"
 
 
@@ -183,6 +203,42 @@ class ProductionRulesValidationTests(unittest.TestCase):
             load_production_rules(TESTDATA_DIR / "does_not_exist.json")
 
 
+class FirmTypesValidationTests(unittest.TestCase):
+    def test_loads_valid_firm_types_fixture(self) -> None:
+        result = load_firm_types(VALID_DIR / "firm-types.json")
+        self.assertEqual(result, ["workers", "industrial", "agricultural", "farm"])
+
+    def test_rejects_malformed_json(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_firm_types(INVALID_DIR / "malformed_json.json")
+        self.assertIn("Invalid JSON", str(ctx.exception))
+
+    def test_rejects_non_list_root(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_firm_types(INVALID_DIR / "firm_types_not_list.json")
+        self.assertIn("JSON array", str(ctx.exception))
+
+    def test_rejects_bad_items(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_firm_types(INVALID_DIR / "firm_types_bad_items.json")
+        self.assertEqual(len(ctx.exception.errors), 5)
+        self.assertIn("leading or trailing whitespace", str(ctx.exception))
+
+    def test_rejects_wildcard_entry(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_firm_types(INVALID_DIR / "firm_types_wildcard.json")
+        self.assertIn("wildcard '*'", str(ctx.exception))
+
+    def test_rejects_duplicate_firm_types(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_firm_types(INVALID_DIR / "firm_types_duplicate.json")
+        self.assertIn("duplicate firm type 'workers'", str(ctx.exception))
+
+    def test_missing_file_raises_file_not_found(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            load_firm_types(TESTDATA_DIR / "does_not_exist.json")
+
+
 class CrossReferenceAndCLITests(unittest.TestCase):
     def test_load_definitions_valid_fixture_directory(self) -> None:
         defs = load_definitions(VALID_DIR, check_references=True)
@@ -190,6 +246,7 @@ class CrossReferenceAndCLITests(unittest.TestCase):
         self.assertIsInstance(defs, Definitions)
         self.assertEqual(len(defs.supply_types), 7)
         self.assertEqual(len(defs.production_rules), 4)
+        self.assertEqual(defs.firm_types, ("workers", "industrial", "agricultural", "farm"))
         self.assertIn("POP", defs.supply_types_by_symbol)
         self.assertIn("regular-labor", defs.production_rules_by_name)
 
@@ -214,15 +271,42 @@ class CrossReferenceAndCLITests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             load_definitions(UNDEFINED_SYMBOLS_DIR, check_references=True)
 
+    def test_load_definitions_catches_undefined_firm_types_and_allows_wildcard(self) -> None:
+        defs = load_definitions(UNDEFINED_FIRM_TYPES_DIR, check_references=False)
+        undefined = find_undefined_firm_types(defs.production_rules, defs.firm_types)
+        self.assertEqual(
+            undefined,
+            {
+                "farm": ["farm-rule"],
+                "industrial": ["mixed-unknown-rule"],
+                "spaceport": ["mixed-unknown-rule"],
+            },
+        )
+        # '*' rules ("wildcard-list-rule" and "wildcard-str-rule") must not be flagged
+        self.assertNotIn("*", undefined)
+
+        with self.assertRaises(ValidationError) as ctx:
+            validate_rule_firm_types(defs.production_rules, defs.firm_types)
+        self.assertIn("'farm'", str(ctx.exception))
+        self.assertIn("'industrial'", str(ctx.exception))
+        self.assertIn("'spaceport'", str(ctx.exception))
+
+        with self.assertRaises(ValidationError) as ctx2:
+            load_definitions(UNDEFINED_FIRM_TYPES_DIR, check_references=True)
+        self.assertIn("Undefined firm type 'farm'", str(ctx2.exception))
+
     def test_cli_succeeds_on_valid_testdata(self) -> None:
         stdout = io.StringIO()
         stderr = io.StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):
             rc = main([str(VALID_DIR)])
         self.assertEqual(rc, 0)
-        self.assertIn("7 supply types", stdout.getvalue())
-        self.assertIn("4 production rules", stdout.getvalue())
-        self.assertIn("all production rule supply symbols are defined", stdout.getvalue())
+        out = stdout.getvalue()
+        self.assertIn("7 supply types", out)
+        self.assertIn("4 firm types", out)
+        self.assertIn("4 production rules", out)
+        self.assertIn("all production rule supply symbols are defined", out)
+        self.assertIn("all production rule firm types are defined", out)
         self.assertEqual(stderr.getvalue(), "")
 
     def test_cli_on_undefined_symbols_testdata(self) -> None:
@@ -240,14 +324,44 @@ class CrossReferenceAndCLITests(unittest.TestCase):
         self.assertEqual(rc_with_refs, 1)
         self.assertIn("Undefined supply symbol", stderr2.getvalue())
 
+    def test_cli_on_undefined_firm_types_testdata(self) -> None:
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            rc_schema_only = main([str(UNDEFINED_FIRM_TYPES_DIR), "--no-check-references"])
+        self.assertEqual(rc_schema_only, 0)
+        self.assertEqual(stderr.getvalue(), "")
+
+        stdout2 = io.StringIO()
+        stderr2 = io.StringIO()
+        with redirect_stdout(stdout2), redirect_stderr(stderr2):
+            rc_with_refs = main([str(UNDEFINED_FIRM_TYPES_DIR)])
+        self.assertEqual(rc_with_refs, 1)
+        self.assertIn("Undefined firm type", stderr2.getvalue())
+
     def test_cli_fails_on_invalid_schema_testdata(self) -> None:
         stdout = io.StringIO()
         stderr = io.StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):
             rc = main([str(INVALID_DIR / "bad_dir")])
         self.assertEqual(rc, 1)
-        self.assertIn("SupplyTypes.json", stderr.getvalue())
-        self.assertIn("ProductionRules.json", stderr.getvalue())
+        err = stderr.getvalue()
+        self.assertIn("SupplyTypes.json", err)
+        self.assertIn("firm-types.json", err)
+        self.assertIn("ProductionRules.json", err)
+
+    def test_validate_script_is_executable_and_runs_directly(self) -> None:
+        self.assertTrue(os.access(VALIDATE_SCRIPT, os.X_OK))
+        completed = subprocess.run(
+            [str(VALIDATE_SCRIPT), str(VALID_DIR)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, msg=completed.stderr)
+        self.assertIn("7 supply types", completed.stdout)
+        self.assertIn("4 firm types", completed.stdout)
+        self.assertIn("4 production rules", completed.stdout)
 
 
 if __name__ == "__main__":

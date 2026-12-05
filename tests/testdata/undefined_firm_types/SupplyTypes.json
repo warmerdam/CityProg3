@@ -1,0 +1,14 @@
+[
+    {
+        "name": "Labor",
+        "symbol": "LAB"
+    },
+    {
+        "name": "Food",
+        "symbol": "FOOD"
+    },
+    {
+        "name": "Factory",
+        "symbol": "FT"
+    }
+]

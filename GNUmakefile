@@ -7,6 +7,6 @@ test:
 	python3 -m pytest -v tests
 
 validate:
-	python3 -m cityprog3 definitions
+	./scripts/cp3-validate.py definitions
 
 

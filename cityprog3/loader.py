@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 import re
-import sys
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Sequence
@@ -312,6 +310,49 @@ def validate_production_rules(
     return rules
 
 
+def validate_firm_types(data: Any, *, source: str | None = None) -> list[str]:
+    """Validate parsed JSON data against the firm-types.json schema in README.md."""
+    if not isinstance(data, list):
+        raise ValidationError(
+            [f"Root value must be a JSON array, got {type(data).__name__}"],
+            source=source,
+        )
+
+    errors: list[str] = []
+    firm_types: list[str] = []
+    seen: dict[str, int] = {}
+
+    for index, item in enumerate(data):
+        prefix = f"Item [{index}]"
+        if not isinstance(item, str) or not item.strip():
+            errors.append(f"{prefix}: must be a non-empty string")
+            continue
+        if item != item.strip():
+            errors.append(
+                f"{prefix}: firm type {item!r} must not have leading or trailing whitespace"
+            )
+            continue
+        if item == "*":
+            errors.append(
+                f"{prefix}: wildcard '*' is reserved for all firm types and cannot be listed in firm-types.json"
+            )
+            continue
+        if item in seen:
+            errors.append(
+                f"{prefix}: duplicate firm type {item!r} "
+                f"(first defined at item [{seen[item]}])"
+            )
+            continue
+
+        seen[item] = index
+        firm_types.append(item)
+
+    if errors:
+        raise ValidationError(errors, source=source)
+
+    return firm_types
+
+
 def find_undefined_symbols(
     production_rules: Sequence[ProductionRule],
     supply_types: Sequence[SupplyType],
@@ -344,6 +385,46 @@ def validate_rule_symbols(
         raise ValidationError(errors, source=source)
 
 
+def find_undefined_firm_types(
+    production_rules: Sequence[ProductionRule],
+    firm_types: Sequence[str],
+) -> dict[str, list[str]]:
+    """Return a mapping of undefined firm type -> sorted list of rule names using it.
+
+    The wildcard '*' (all firm types) is always allowed and never reported as undefined.
+    """
+    known_firm_types = set(firm_types)
+    undefined: dict[str, set[str]] = {}
+
+    for rule in production_rules:
+        for firm_type in rule.firm_types:
+            if firm_type == "*":
+                continue
+            if firm_type not in known_firm_types:
+                undefined.setdefault(firm_type, set()).add(rule.name)
+
+    return {
+        firm_type: sorted(rule_names)
+        for firm_type, rule_names in sorted(undefined.items())
+    }
+
+
+def validate_rule_firm_types(
+    production_rules: Sequence[ProductionRule],
+    firm_types: Sequence[str],
+    *,
+    source: str | None = None,
+) -> None:
+    """Validate that every non-wildcard firm type in production rules is in firm_types."""
+    undefined = find_undefined_firm_types(production_rules, firm_types)
+    if undefined:
+        errors = [
+            f"Undefined firm type {firm_type!r} referenced in rule(s): {', '.join(rule_names)}"
+            for firm_type, rule_names in undefined.items()
+        ]
+        raise ValidationError(errors, source=source)
+
+
 def load_supply_types(path: str | Path) -> list[SupplyType]:
     """Load and validate SupplyTypes.json from disk."""
     file_path = Path(path)
@@ -358,90 +439,47 @@ def load_production_rules(path: str | Path) -> list[ProductionRule]:
     return validate_production_rules(data, source=str(file_path))
 
 
+def load_firm_types(path: str | Path) -> list[str]:
+    """Load and validate firm-types.json from disk."""
+    file_path = Path(path)
+    data = _load_json_file(file_path)
+    return validate_firm_types(data, source=str(file_path))
+
+
 def load_definitions(
     definitions_dir: str | Path = "definitions",
     *,
     check_references: bool = True,
 ) -> Definitions:
-    """Load and validate SupplyTypes.json and ProductionRules.json from a directory."""
+    """Load and validate SupplyTypes.json, ProductionRules.json, and firm-types.json."""
     base_dir = Path(definitions_dir)
     supply_types_path = base_dir / "SupplyTypes.json"
     production_rules_path = base_dir / "ProductionRules.json"
+    firm_types_path = base_dir / "firm-types.json"
 
     supply_types = load_supply_types(supply_types_path)
     production_rules = load_production_rules(production_rules_path)
+    firm_types = load_firm_types(firm_types_path)
 
     if check_references:
-        validate_rule_symbols(
-            production_rules,
-            supply_types,
-            source=str(production_rules_path),
-        )
+        ref_errors: list[str] = []
+        for check in (
+            lambda: validate_rule_symbols(
+                production_rules, supply_types, source=str(production_rules_path)
+            ),
+            lambda: validate_rule_firm_types(
+                production_rules, firm_types, source=str(production_rules_path)
+            ),
+        ):
+            try:
+                check()
+            except ValidationError as exc:
+                ref_errors.extend(exc.errors)
+        if ref_errors:
+            raise ValidationError(ref_errors, source=str(production_rules_path))
 
     return Definitions(
         supply_types=tuple(supply_types),
         production_rules=tuple(production_rules),
+        firm_types=tuple(firm_types),
     )
-
-
-def main(argv: Sequence[str] | None = None) -> int:
-    """CLI entrypoint to validate SupplyTypes.json and ProductionRules.json."""
-    parser = argparse.ArgumentParser(
-        description="Load and validate CityProg3 SupplyTypes.json and ProductionRules.json."
-    )
-    parser.add_argument(
-        "definitions_dir",
-        nargs="?",
-        default="definitions",
-        help="Directory containing SupplyTypes.json and ProductionRules.json (default: definitions)",
-    )
-    parser.add_argument(
-        "--no-check-references",
-        action="store_true",
-        help="Skip cross-file check verifying formula symbols exist in SupplyTypes.json",
-    )
-    args = parser.parse_args(argv)
-
-    base_dir = Path(args.definitions_dir)
-    supply_types_path = base_dir / "SupplyTypes.json"
-    production_rules_path = base_dir / "ProductionRules.json"
-
-    had_error = False
-    supply_types: list[SupplyType] | None = None
-    production_rules: list[ProductionRule] | None = None
-
-    try:
-        supply_types = load_supply_types(supply_types_path)
-        print(f"OK: {supply_types_path} ({len(supply_types)} supply types)")
-    except (OSError, ValidationError) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        had_error = True
-
-    try:
-        production_rules = load_production_rules(production_rules_path)
-        print(f"OK: {production_rules_path} ({len(production_rules)} production rules)")
-    except (OSError, ValidationError) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        had_error = True
-
-    if (
-        not args.no_check_references
-        and supply_types is not None
-        and production_rules is not None
-    ):
-        try:
-            validate_rule_symbols(
-                production_rules,
-                supply_types,
-                source=str(production_rules_path),
-            )
-            print("OK: all production rule supply symbols are defined in SupplyTypes.json")
-        except ValidationError as exc:
-            print(f"ERROR: {exc}", file=sys.stderr)
-            had_error = True
-
-    return 1 if had_error else 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

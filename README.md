@@ -3,6 +3,8 @@ CityProg3
 
 CityProg3 is a simple economic simulation engine.
 
+Definition Files
+----------------
 
 definitions/ProductionRules.json
  - list of production formula definitions.
@@ -20,22 +22,33 @@ definitions/SupplyTypes.json
    - description: longer optional descriptive text explaining a supply.
    - symbol: the identifier for the supply type used in production formulas.
 
+definitions/firm-types.json
+ - list of legal firm type identifiers
+
+
 Validating Definitions
 ----------------------
 
-Use the definition loader CLI from the repository root to validate `SupplyTypes.json`
-and `ProductionRules.json` against the schemas above and verify that all supply symbols
-referenced in production formulas are defined:
+Use the `scripts/cp3-validate.py` CLI script from the repository root to validate
+`SupplyTypes.json`, `firm-types.json`, and `ProductionRules.json` against the schemas
+above and verify that all supply symbols and firm types (other than `"*"`) referenced
+in production rules are defined:
 
 ```bash
-python3 -m cityprog3
+./scripts/cp3-validate.py
 ```
 
-You can also validate a different directory or skip the cross-file symbol check:
+Or via `make`:
 
 ```bash
-python3 -m cityprog3 path/to/definitions_dir
-python3 -m cityprog3 --no-check-references
+make validate
+```
+
+You can also validate a different directory or skip the cross-file reference checks:
+
+```bash
+./scripts/cp3-validate.py path/to/definitions_dir
+./scripts/cp3-validate.py --no-check-references
 ```
 
 

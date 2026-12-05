@@ -1,0 +1,27 @@
+[
+    {
+        "name": "worker-rule",
+        "formula": "1FOOD ==> 1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "wildcard-list-rule",
+        "formula": "1LAB ==> 1FT",
+        "firm-types": ["*"]
+    },
+    {
+        "name": "wildcard-str-rule",
+        "formula": "1LAB ==> 1FOOD",
+        "firm-types": "*"
+    },
+    {
+        "name": "farm-rule",
+        "formula": "1LAB ==> 1FOOD",
+        "firm-types": ["farm"]
+    },
+    {
+        "name": "mixed-unknown-rule",
+        "formula": "1LAB ==> 1FT",
+        "firm-types": ["workers", "industrial", "spaceport"]
+    }
+]

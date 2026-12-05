@@ -64,6 +64,7 @@ class Definitions:
 
     supply_types: tuple[SupplyType, ...]
     production_rules: tuple[ProductionRule, ...]
+    firm_types: tuple[str, ...] = ()
 
     @property
     def supply_types_by_symbol(self) -> dict[str, SupplyType]:
