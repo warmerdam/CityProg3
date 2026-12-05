@@ -1,0 +1,204 @@
+{
+    "name": "Example Save file",
+    "firms": [
+	{
+	    "name": "workers",
+	    "type": "workers",
+	    "money": 100.0,
+	    "supplies": [
+		{
+		    "symbol": "POP",
+		    "count": 25
+		},
+		{
+		    "symbol": "CP",
+		    "count": 100
+		},
+		{
+		    "symbol": "FOOD",
+		    "count": 100
+		}
+	    ],
+	    "formulas": [
+		"regular-labor"
+	    ]
+	},
+	{
+	    "name": "farm1",
+	    "type": "farm",
+	    "money": 10.0,
+	    "supplies": [
+		{
+		    "symbol": "LANDA",
+		    "count": 3
+		},
+		{
+		    "symbol": "M",
+		    "count": 1
+		},
+		{
+		    "symbol": "LAB",
+		    "count": 1
+		}
+	    ],
+	    "formulas": [
+		"grow-grain"
+	    ]
+	},
+	{
+	    "name": "farm2",
+	    "type": "farm",
+	    "money": 10.0,
+	    "supplies": [
+		{
+		    "symbol": "LANDA",
+		    "count": 3
+		},
+		{
+		    "symbol": "M",
+		    "count": 1
+		},
+		{
+		    "symbol": "LAB",
+		    "count": 1
+		}
+	    ],
+	    "formulas": [
+		"grow-grain"
+	    ]
+	},
+	{
+	    "name": "Westons",
+	    "type": "industrial",
+	    "money": 10.0,
+	    "supplies": [
+		{
+		    "symbol": "FT",
+		    "count": 1
+		},
+		{
+		    "symbol": "GRAIN",
+		    "count": 30
+		},
+		{
+		    "symbol": "LAB",
+		    "count": 1
+		},
+		{
+		    "symbol": "E",
+		    "count": 1
+		}
+	    ],
+	    "formulas": [
+		"mill-grain"
+	    ]
+	},
+	{
+	    "name": "Ontario Hydro",
+	    "type": "power",
+	    "money": 10.0,
+	    "supplies": [
+		{
+		    "symbol": "DAM",
+		    "count": 1
+		}
+	    ],
+	    "formulas": [
+		"hydro-electricity"
+	    ]
+	},
+	{
+	    "name": "Gizmo Inc",
+	    "type": "industrial",
+	    "money": 10.0,
+	    "supplies": [
+		{
+		    "symbol": "FT",
+		    "count": 1
+		},
+		{
+		    "symbol": "S",
+		    "count": 1
+		},
+		{
+		    "symbol": "LAB",
+		    "count": 3
+		}
+	    ],
+	    "formulas": [
+		"make-consumer-products"
+	    ]
+	},
+	{
+	    "name": "Stelco",
+	    "type": "industrial",
+	    "money": 10.0,
+	    "supplies": [
+		{
+		    "symbol": "FN",
+		    "count": 2
+		},
+		{
+		    "symbol": "IRON",
+		    "count": 2
+		},
+		{
+		    "symbol": "LAB",
+		    "count": 2
+		},
+		{
+		    "symbol": "E",
+		    "count": 2
+		}
+	    ],
+	    "formulas": [
+		"smelt-steel"
+	    ]
+	},
+	{
+	    "name": "WSI Mines",
+	    "type": "mine",
+	    "money": 10.0,
+	    "supplies": [
+		{
+		    "symbol": "MINE",
+		    "count": 1
+		},
+		{
+		    "symbol": "M",
+		    "count": 1
+		},
+		{
+		    "symbol": "LAB",
+		    "count": 1
+		}
+	    ],
+	    "formulas": [
+		"mine-iron"
+	    ]
+	},
+	{
+	    "name": "IronOreCo",
+	    "type": "mine",
+	    "money": 10.0,
+	    "supplies": [
+		{
+		    "symbol": "MINE",
+		    "count": 1
+		},
+		{
+		    "symbol": "M",
+		    "count": 1
+		},
+		{
+		    "symbol": "LAB",
+		    "count": 1
+		}
+	    ],
+	    "formulas": [
+		"mine-iron"
+	    ]
+	}
+    ]
+}
+

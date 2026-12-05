@@ -1,0 +1,72 @@
+[
+    {
+	"name": "Population",
+	"description": "Ordinary working population.",
+	"symbol": "POP"
+    },
+    {
+	"name": "Labor",
+	"description": "Regular unskilled or moderately skilled labor",
+	"symbol": "LAB"
+    },
+    {
+	"name": "Food",
+	"description": "Ordinary food.",
+	"symbol": "FOOD"
+    },
+    {
+	"name": "Grain",
+	"description": "Cereal Grain",
+	"symbol": "GRAIN"
+    },
+    {
+	"name": "Consumer Product",
+	"description": "",
+	"symbol": "CP"
+    },
+    {
+	"name": "Iron Ore",
+	"description": "",
+	"symbol": "I"
+    },
+    {
+	"name": "Steel",
+	"description": "",
+	"symbol": "S"
+    },
+    {
+	"name": "Land A",
+	"description": "High quality agricultural land",
+	"symbol": "LANDA"
+    },
+    {
+	"name": "Iron Mine",
+	"description": "",
+	"symbol": "MINE"
+    },
+    {
+	"name": "Hydroelectric Dam",
+	"description": "",
+	"symbol": "DAM"
+    },
+    {
+	"name": "Factory",
+	"description": "",
+	"symbol": "FT"
+    },
+    {
+	"name": "Foundary",
+	"description": "",
+	"symbol": "FN"
+    },
+    {
+	"name": "Machinery",
+	"description": "Construction, agricultural or mining machinery",
+	"symbol": "M"
+    },
+    {
+	"name": "Electricity",
+	"description": "A unit of electrical power.",
+	"symbol": "E"
+    }
+]    

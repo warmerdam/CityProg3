@@ -1,0 +1,57 @@
+[
+    {
+	"name": "regular-labor",
+	"formula": "1POP + 1FOOD + 1CP ==> 1POP + 1LAB",
+	"firm-types": [ "workers" ]
+    },
+    {
+	"name": "grow-grain",
+	"formula": "1M + 1LAB + 1LANDA ==> 1M + 1LANDA + 15GRAIN",
+	"firm-types": [ "farm" ]
+    },
+    {
+	"name": "mill-grain",
+	"formula": "1FT + 1LAB + 30GRAIN ==> 1FT + 30FOOD",
+	"firm-types": [ "industrial" ]
+    },
+    {
+	"name": "mine-iron",
+	"formula": "1M + 1LAB + 1MINE ==> 1M + 1MINE + 1I",
+	"firm-types": [ "mine" ]
+    },
+    {
+	"name": "smelt-steel",
+	"formula": "1FN + 1I + 1E + 1LAB ==> 1FN + 1S",
+	"firm-types": [ "industrial" ]
+    },
+    {
+	"name": "make-machine",
+	"formula": "1FT + 1LAB + 1E + 1S ==> 1FT + 1M",
+	"firm-types": [ "industrial" ]
+    },
+    {
+	"name": "build-factory",
+	"formula": "3LAB + 2S ==> 1FT",
+	"firm-types": [ "*" ]
+    },
+    {
+	"name": "build-foundary",
+	"formula": "3LAB + 3S ==> 1FN",
+	"firm-types": [ "*" ]
+    },
+    {
+	"name": "build-dam",
+	"formula": "5LAB + 5S ==> 1DAM",
+	"firm-types": [ "*" ]
+    },
+    {
+	"name": "hydro-electricity",
+	"formula": "1DAM ==> 1DAM + 25E",
+	"firm-types": [ "power" ]
+    },
+    {
+	"name": "make-consumer-products",
+	"formula": "1FT + 1S + 3LAB ==> 1FT + 30CP",
+	"firm-types": [ "industrial" ]
+    }
+]
