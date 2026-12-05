@@ -26,6 +26,7 @@ definitions/firm-types.json
  - list of legal firm type identifiers
 
 
+
 Validating Definitions
 ----------------------
 
