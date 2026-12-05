@@ -1,0 +1,12 @@
+help:
+	@echo "targets:"
+	@echo "  test: run unit tests"
+	@echo "  validate: validate json definitions files"
+
+test:
+	python3 -m pytest -v tests
+
+validate:
+	python3 -m cityprog3 definitions
+
+
