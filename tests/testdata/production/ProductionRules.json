@@ -1,0 +1,27 @@
+[
+    {
+        "name": "regular-labor",
+        "formula": "1POP + 1FOOD + 1CP ==> 1POP + 1LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "grow-grain",
+        "formula": "1M + 1LAB + 1LANDA ==> 1M + 1LANDA + 15GRAIN",
+        "firm-types": ["farm"]
+    },
+    {
+        "name": "mill-grain",
+        "formula": "1FT + 1LAB + 30GRAIN ==> 1FT + 30FOOD",
+        "firm-types": ["industrial"]
+    },
+    {
+        "name": "build-factory",
+        "formula": "3LAB + 2S ==> 1FT",
+        "firm-types": ["*"]
+    },
+    {
+        "name": "make-consumer-products",
+        "formula": "1FT + 1S + 3LAB ==> 1FT + 30CP",
+        "firm-types": ["industrial"]
+    }
+]

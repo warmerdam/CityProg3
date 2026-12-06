@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
+import tempfile
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Sequence
@@ -777,3 +779,54 @@ def load_save(
         validate_save_references(save_state, definitions, source=str(file_path))
 
     return save_state
+
+
+def save_state_to_dict(save_state: SaveState) -> dict[str, Any]:
+    """Serialize a SaveState into a JSON-compatible dictionary matching README.md."""
+    return {
+        "firms": [
+            {
+                "name": firm.name,
+                "firm-type": firm.firm_type,
+                "money": firm.money,
+                "supplies": [
+                    {"symbol": symbol, "count": count}
+                    for symbol, count in firm.supplies.items()
+                ],
+                "formulas": list(firm.formulas),
+            }
+            for firm in save_state.firms
+        ]
+    }
+
+
+def write_save(save_state: SaveState, path: str | Path) -> None:
+    """Atomically write a SaveState as formatted JSON to disk."""
+    target = Path(path)
+    payload = json.dumps(save_state_to_dict(save_state), indent=4) + "\n"
+
+    existing_mode: int | None = None
+    if target.exists():
+        existing_mode = target.stat().st_mode
+
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=target.parent,
+            prefix=f".{target.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as tmp_file:
+            tmp_path = Path(tmp_file.name)
+            tmp_file.write(payload)
+
+        if existing_mode is not None:
+            os.chmod(tmp_path, existing_mode)
+
+        os.replace(tmp_path, target)
+    except Exception:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise

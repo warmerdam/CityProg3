@@ -9,6 +9,7 @@ from .loader import (
     load_save,
     load_supply_types,
     parse_formula,
+    save_state_to_dict,
     validate_firm_types,
     validate_production_rules,
     validate_rule_firm_types,
@@ -16,6 +17,7 @@ from .loader import (
     validate_save,
     validate_save_references,
     validate_supply_types,
+    write_save,
 )
 from .models import (
     Definitions,
@@ -26,6 +28,11 @@ from .models import (
     SupplyType,
     ValidationError,
 )
+from .production import (
+    apply_firm_production,
+    evaluate_firm_production,
+    run_production_phase,
+)
 
 __all__ = [
     "Definitions",
@@ -35,6 +42,8 @@ __all__ = [
     "SaveState",
     "SupplyType",
     "ValidationError",
+    "apply_firm_production",
+    "evaluate_firm_production",
     "find_undefined_firm_types",
     "find_undefined_symbols",
     "load_definitions",
@@ -43,6 +52,8 @@ __all__ = [
     "load_save",
     "load_supply_types",
     "parse_formula",
+    "run_production_phase",
+    "save_state_to_dict",
     "validate_firm_types",
     "validate_production_rules",
     "validate_rule_firm_types",
@@ -50,4 +61,5 @@ __all__ = [
     "validate_save",
     "validate_save_references",
     "validate_supply_types",
+    "write_save",
 ]

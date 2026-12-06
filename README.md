@@ -41,6 +41,50 @@ state for a single simulation instance.  They have the following schema:
    - formulas: list of formula names (must be in ProductionRules.json) to be run
 
 
+Production Phase
+----------------
+
+During production phase the list of formulas associated with each firm in the save
+file are applied as many times as possible given the supplies available within
+the firm.
+
+When a formula is applied, all the input supplies are consumed and all the outputs
+are added to a temporary output supplies store.  Once all forumulas have been
+run for the firm, the output supplies are added back into the supplies store,
+available for future production phases.
+
+For example:
+
+input supplies: 1FT, 6LAB, 4S
+formulas: make-consumer-products ("1FT + 1S + 3LAB ==> 1FT + 30CP")
+
+Everything before "==>" are inputs, and everything after it are outputs.
+
+In this case for each iteration of the formula 1 FT, 1 S and 3 LAB supplies would
+be consumed from the input supplies.
+
+In each iteration of the formulas 1 FT and 30 CP would be added to the output supplies.
+
+In this example, the formula can only be run once, because it is limited by having
+only one FT in the input supplies.  The result would be output supplies containing
+1FT and 30CP, and once those are added back into the input supplies at the end of
+the phase the firm supplies would be 1FT, 3LAB, 3S, and 30CP.
+
+Some points of note:
+
+ - formulas are only ever applied an integer number of times.
+ - output supplies are not available for reuse in the same production phase.
+
+To run a production phase on a save file (overwriting it in place, or writing to an
+optional output save file):
+
+```bash
+./scripts/cp3-production.py saves/example_save.json
+./scripts/cp3-production.py saves/example_save.json saves/next_turn.json
+./scripts/cp3-production.py -d path/to/definitions_dir -o path/to/out.json path/to/save.json
+```
+
+
 Validating Definitions and Save Files
 -------------------------------------
 

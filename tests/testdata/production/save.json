@@ -1,0 +1,92 @@
+{
+    "firms": [
+        {
+            "name": "readme-example",
+            "firm-type": "industrial",
+            "money": 10.0,
+            "supplies": [
+                {"symbol": "FT", "count": 1},
+                {"symbol": "LAB", "count": 6},
+                {"symbol": "S", "count": 4}
+            ],
+            "formulas": [
+                "make-consumer-products"
+            ]
+        },
+        {
+            "name": "multi-iteration-farm",
+            "firm-type": "farm",
+            "money": 25.0,
+            "supplies": [
+                {"symbol": "M", "count": 2},
+                {"symbol": "LAB", "count": 5},
+                {"symbol": "LANDA", "count": 3}
+            ],
+            "formulas": [
+                "grow-grain"
+            ]
+        },
+        {
+            "name": "consumed-to-zero-farm",
+            "firm-type": "farm",
+            "money": 10.0,
+            "supplies": [
+                {"symbol": "LANDA", "count": 3},
+                {"symbol": "M", "count": 1},
+                {"symbol": "LAB", "count": 1}
+            ],
+            "formulas": [
+                "grow-grain"
+            ]
+        },
+        {
+            "name": "no-reuse-within-phase",
+            "firm-type": "industrial",
+            "money": 50.0,
+            "supplies": [
+                {"symbol": "LAB", "count": 6},
+                {"symbol": "S", "count": 3}
+            ],
+            "formulas": [
+                "build-factory",
+                "make-consumer-products"
+            ]
+        },
+        {
+            "name": "shared-inputs-ordered",
+            "firm-type": "industrial",
+            "money": 40.0,
+            "supplies": [
+                {"symbol": "FT", "count": 2},
+                {"symbol": "LAB", "count": 4},
+                {"symbol": "S", "count": 1},
+                {"symbol": "GRAIN", "count": 60}
+            ],
+            "formulas": [
+                "make-consumer-products",
+                "mill-grain"
+            ]
+        },
+        {
+            "name": "insufficient-supplies-workers",
+            "firm-type": "workers",
+            "money": 100.0,
+            "supplies": [
+                {"symbol": "POP", "count": 10},
+                {"symbol": "FOOD", "count": 5}
+            ],
+            "formulas": [
+                "regular-labor"
+            ]
+        },
+        {
+            "name": "idle-firm",
+            "firm-type": "farm",
+            "money": 5.0,
+            "supplies": [
+                {"symbol": "LANDA", "count": 2}
+            ],
+            "formulas": []
+        }
+    ]
+}
