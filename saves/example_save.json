@@ -10,6 +10,10 @@
 		    "count": 25
 		},
 		{
+		    "symbol": "H",
+		    "count": 25
+		},
+		{
 		    "symbol": "CP",
 		    "count": 100
 		},
@@ -22,6 +26,42 @@
 	    "buy-offers": [ "15FOOD@4", "15CP@4", "25FOOD@3", "25CP@2" ],
 	    "formulas": [
 		"regular-labor", "subsistence-labor"
+	    ]
+	},
+	{
+	    "name": "Hokum",
+	    "firm-type": "forestry",
+	    "money": 35.0,
+	    "supplies": [
+		{
+		    "symbol": "LM",
+		    "count": 1
+		},
+		{
+		    "symbol": "M",
+		    "count": 1
+		},
+		{
+		    "symbol": "E",
+		    "count": 1
+		},
+		{
+		    "symbol": "LAB",
+		    "count": 2
+		},
+		{
+		    "symbol": "FOREST",
+		    "count": 45
+		},
+		{
+		    "symbol": "CUT_FOREST",
+		    "count": 20
+		}
+	    ],
+	    "sell-offers": [ "2L@7", "L@5" ],
+	    "buy-offers": [ "2LAB@12", "1E@2" ],
+	    "formulas": [
+		"produce-lumber", "regrow-forest"
 	    ]
 	},
 	{
@@ -42,7 +82,7 @@
 		    "count": 1
 		}
 	    ],
-	    "sell-offers": [ "10GRAIN@2", "GRAIN@3" ],
+	    "sell-offers": [ "GRAIN@2" ],
 	    "buy-offers": [ "1LAB@10", "1LAB@14" ],
 	    "formulas": [
 		"grow-grain"
@@ -66,7 +106,7 @@
 		    "count": 1
 		}
 	    ],
-	    "sell-offers": [ "10GRAIN@2", "GRAIN@3" ],
+	    "sell-offers": [ "15GRAIN@2", "GRAIN@1.9" ],
 	    "buy-offers": [ "1LAB@10", "1LAB@14" ],
 	    "formulas": [
 		"grow-grain"
@@ -95,7 +135,7 @@
 		}
 	    ],
 	    "sell-offers": [ "10FOOD@4", "20FOOD@3" ],
-	    "buy-offers": [ "1LAB@12", "1LAB@10", "30GRAIN@2.1"],
+	    "buy-offers": [ "1LAB@12", "30GRAIN@2.1", "1E@2", "1LAB@10", "1E@0.5"],
 	    "formulas": [
 		"mill-grain"
 	    ]

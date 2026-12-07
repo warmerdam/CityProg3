@@ -1,7 +1,7 @@
 [
     {
 	"name": "regular-labor",
-	"formula": "1POP + 1FOOD + 1CP ==> 1.01POP + 1LAB",
+	"formula": "1POP + 1H + 1FOOD + 1CP ==> 1.01POP + 1H + 1LAB",
 	"firm-types": [ "workers" ]
     },
     {
@@ -16,8 +16,18 @@
     },
     {
 	"name": "mill-grain",
-	"formula": "1FT + 1LAB + 30GRAIN ==> 1FT + 30FOOD",
+	"formula": "1FT + 1E + 1LAB + 30GRAIN ==> 1FT + 30FOOD",
 	"firm-types": [ "industrial" ]
+    },
+    {
+	"name": "produce-lumber",
+	"formula": "1M + 1E + 2LAB + 1LM + 1FOREST ==> 1M + 1LM + 1CUT_FOREST + 5L",
+	"firm-types": [ "forestry" ]
+    },
+    {
+	"name": "regrow-forest",
+	"formula": "1CUT_FOREST ==> 0.95CUT_FOREST + 0.05FOREST",
+	"firm-types": [ "forestry" ]
     },
     {
 	"name": "mine-iron",
@@ -36,17 +46,27 @@
     },
     {
 	"name": "build-factory",
-	"formula": "3LAB + 2S ==> 1FT",
+	"formula": "3LAB + 2L + 1S ==> 1FT",
+	"firm-types": [ "*" ]
+    },
+    {
+	"name": "build-lumber-mill",
+	"formula": "3LAB + 2L + 1S ==> 1LM",
+	"firm-types": [ "*" ]
+    },
+    {
+	"name": "build-house",
+	"formula": "1LAB + 1L ==> 1H",
 	"firm-types": [ "*" ]
     },
     {
 	"name": "build-foundary",
-	"formula": "3LAB + 3S ==> 1FN",
+	"formula": "3LAB + 1L + 3S ==> 1FN",
 	"firm-types": [ "*" ]
     },
     {
 	"name": "build-dam",
-	"formula": "5LAB + 5S ==> 1DAM",
+	"formula": "15LAB + 20L + 5S ==> 1DAM",
 	"firm-types": [ "*" ]
     },
     {

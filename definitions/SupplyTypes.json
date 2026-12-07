@@ -5,6 +5,11 @@
 	"symbol": "POP"
     },
     {
+	"name": "House",
+	"description": "",
+	"symbol": "H"
+    },
+    {
 	"name": "Labor",
 	"description": "Regular unskilled or moderately skilled labor",
 	"symbol": "LAB"
@@ -35,6 +40,11 @@
 	"symbol": "S"
     },
     {
+	"name": "Lumber",
+	"description": "Lumber suitable for construction purposes.",
+	"symbol": "L"
+    },
+    {
 	"name": "Land A",
 	"description": "High quality agricultural land",
 	"symbol": "LANDA"
@@ -45,6 +55,16 @@
 	"symbol": "MINE"
     },
     {
+	"name": "Forest",
+	"description": "Forest in a condition ready to cut as lumber",
+	"symbol": "FOREST"
+    },
+    {
+	"name": "Degraded/Cut Forest",
+	"description": "This is a woodlot needing time to regrow.",
+	"symbol": "CUT_FOREST"
+    },
+    {
 	"name": "Hydroelectric Dam",
 	"description": "",
 	"symbol": "DAM"
@@ -53,6 +73,11 @@
 	"name": "Factory",
 	"description": "",
 	"symbol": "FT"
+    },
+    {
+	"name": "Lumber Mill",
+	"description": "",
+	"symbol": "LM"
     },
     {
 	"name": "Foundary",
