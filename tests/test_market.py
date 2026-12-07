@@ -318,6 +318,7 @@ def test_cp3_market_cli_summary_verbose_and_stdout(
     assert "FOOD (Food): 8 units @ 3" in captured.out
     assert "I (Iron Ore): 2 units @ 15" in captured.out
     assert "SELL " not in captured.out
+    assert "OFFER " not in captured.out
     assert f"Wrote {out_file}" in captured.out
 
     # Output save file validates cleanly with cp3-validate.py
@@ -335,7 +336,7 @@ def test_cp3_market_cli_summary_verbose_and_stdout(
     )
     assert validated.returncode == 0, validated.stderr
 
-    # 2. Verbose mode reports untraded supplies and every BUY/SELL transaction
+    # 2. Verbose mode reports untraded supplies, all firm offers, and every BUY/SELL transaction
     verbose_out = tmp_path / "out_verbose.json"
     rc_v = market_main(
         [
@@ -350,6 +351,12 @@ def test_cp3_market_cli_summary_verbose_and_stdout(
     captured_v = capsys.readouterr()
     assert rc_v == 0
     assert "POP (Population): 0 units transferred, market price N/A" in captured_v.out
+    assert "SELL OFFER workers: 3 LAB @ 10" in captured_v.out
+    assert "SELL OFFER workers: 2 LAB @ 12" in captured_v.out
+    assert "BUY OFFER farm1: 2 LAB @ 14" in captured_v.out
+    assert "BUY OFFER farm2: 1 LAB @ 12" in captured_v.out
+    assert "BUY OFFER miller: 2 LAB @ 10" in captured_v.out
+    assert "BUY OFFER workers: 8 FOOD @ 4" in captured_v.out
     assert "SELL workers: 3 LAB @ 10" in captured_v.out
     assert "BUY farm1: 2 LAB @ 10" in captured_v.out
     assert "BUY farm2: 1 LAB @ 10" in captured_v.out

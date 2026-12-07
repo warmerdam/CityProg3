@@ -73,7 +73,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "-v",
         "--verbose",
         action="store_true",
-        help="Report every completed buy and sell operation (and untraded supply types)",
+        help=(
+            "Report all firm buy and sell offers, every completed buy and sell "
+            "operation, and untraded supply types"
+        ),
     )
     args = parser.parse_args(argv)
 
@@ -102,6 +105,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                     f"{sr.symbol} ({sr.supply_name}): 0 units transferred, market price N/A",
                     file=status_stream,
                 )
+                for order in sr.sell_orders:
+                    print(
+                        f"  SELL OFFER {order.firm_name}: {order.count} {order.symbol} @ {order.price}",
+                        file=status_stream,
+                    )
+                for order in sr.buy_orders:
+                    print(
+                        f"  BUY OFFER {order.firm_name}: {order.count} {order.symbol} @ {order.price}",
+                        file=status_stream,
+                    )
             continue
 
         any_traded = True
@@ -110,6 +123,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             file=status_stream,
         )
         if args.verbose:
+            for order in sr.sell_orders:
+                print(
+                    f"  SELL OFFER {order.firm_name}: {order.count} {order.symbol} @ {order.price}",
+                    file=status_stream,
+                )
+            for order in sr.buy_orders:
+                print(
+                    f"  BUY OFFER {order.firm_name}: {order.count} {order.symbol} @ {order.price}",
+                    file=status_stream,
+                )
             for trade in sr.trades:
                 action_label = "SELL" if trade.side == "sell" else "BUY"
                 print(
