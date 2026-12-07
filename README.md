@@ -28,8 +28,9 @@ definitions/firm-types.json
 Save Files
 ----------
 
-Save files normally live in the "saves" directory, and they are json files holding the current
-state for a single simulation instance.  They have the following schema:
+Save files normally live in the "saves" directory, and they are json files
+holding the current state for a single simulation instance.  They have the
+following schema:
 
  - firms: list
    - name: firm name
@@ -39,6 +40,12 @@ state for a single simulation instance.  They have the following schema:
      - symbol: supply identifier
      - count: integer count of this supply
    - formulas: list of formula names (must be in ProductionRules.json) to be run
+   - buy-offers: a list of buy offers. Each buy offer string consists of an
+     optional count (omitted for no predefined limit), a supply identifier, the @ sign
+     and a price being offered. ie. "5LAB@10" or "LAB@8"
+   - sell-offers: a list of sell offers. Each sell offer string consists of an
+     optional count (omitted for no predefined limit), a supply identifier, the @ sign
+     and a price being asked. ie. "1LAB@12" or "LAB@12"
 
 
 Production Phase
@@ -74,6 +81,13 @@ Some points of note:
 
  - formulas are only ever applied an integer number of times.
  - output supplies are not available for reuse in the same production phase.
+ - if the output supplies have a non-integer coefficient, the remainder of production
+   should be treated as a ratio of the chance of the output being produced.  So if
+   "1POP ==> 1.1POP" was evaluated 8 times, the output would be 8.8POP which should
+   be treated as an 80% chance of 9POP and a 20% chance of 8POP.
+ - for each production phase, the random number generator is seeded from the MD5
+   checksum of the save file so that running on an unchanged save file produces the
+   same random choices.
 
 To run a production phase on a save file (overwriting it in place, or writing to an
 optional output save file):
@@ -82,6 +96,61 @@ optional output save file):
 ./scripts/cp3-production.py saves/example_save.json
 ./scripts/cp3-production.py saves/example_save.json saves/next_turn.json
 ./scripts/cp3-production.py -d path/to/definitions_dir -o path/to/out.json path/to/save.json
+```
+
+Market Phase
+------------
+
+During the market phase firms buy and sell supplies to each other.  Each firm has
+a set of buy-offers and sell-offers.
+
+The buy/sell operations are evaluated in the market phase using this approximate
+algorithm.
+
+ - The market is evaluated one supply type at a time.  They are evaluated in the
+   order of definition in the SupplyTypes.json file.
+
+ - For a given supply type, each firm is evaluated to make firm sell orders.  A firm
+   order is establish by reviewing the sell-offers from first to last.  As each is
+   evaluated it is limited based on the remaining amount of the supply available
+   (after excluding supplies for previous offers).  Thus a firm with 5LAB and
+   sells offers of ["2LAB@15", "20LAB@10"] would end up with firm offers of
+   ["2LAB@15", "3LAB@10"] as this would use up all available LAB.
+
+ - For the same supply type, each firm is evaluated to make firm buy orders.
+   The buy orders for this supply type are evaluated from first to last, and limited
+   by available money available to the firm to cover the buy offer.  Thus a firm
+   with 20.0 money and buy offers of ["2LAB@12", "1LAB@10"] would only make one firm
+   buy offer of "1LAB@12" as the remaining money (8.0) is insufficient to cover any
+   more buys at the price of 12 or 10.
+
+ - Once all firms have made firm offers, a market price is determined by balancing
+   all the buy and sell orders based on market equilibrium.  If there is a situation
+   where there is matching count of supply at the market making sell and buy prices
+   the market price will be the corresponding (lower) sell price, not the buy price.
+
+ - Once the market price is determined, all sell orders under the market price are
+   evaluated -- the supply is removed from the firm and the money is added to the
+   firm.  For offers at the market price, the same process id done, but it is
+   possible not all supplies will be sold depending on the buy demand at that price.
+   Where sell orders will only be partially fulfilled they will be done in the order
+   that firms are defined in the save file.   Note that all sales will happen at
+   the market price even if a lower price was offered.
+
+ - Then all the firm buy orders above or at the market price are satisfied with
+   the firms supply count being increased by the appropriate amount and money
+   reduced by the purchase price.  Once again all purchases are done at the market
+   price.  Also, firm buy orders at the market price may not all be satisfied
+   depending on the total count of supplies available at that price.  Buy orders
+   will be filled in the order of the firms definitions in the save file.
+
+To run a market phase on a save file (reporting market prices and units transferred,
+with `-v`/`--verbose` to list every buy and sell operation):
+
+```bash
+./scripts/cp3-market.py saves/example_save.json saves/after_market.json
+./scripts/cp3-market.py -v saves/example_save.json saves/after_market.json
+./scripts/cp3-market.py -d path/to/definitions_dir -o path/to/out.json path/to/save.json
 ```
 
 

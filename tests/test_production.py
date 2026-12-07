@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 import os
+import random
 import shutil
 import subprocess
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -15,7 +19,11 @@ from cityprog3 import (
     evaluate_firm_production,
     load_definitions,
     load_save,
+    round_output_count,
     run_production_phase,
+    seed_from_file,
+    validate_save,
+    validate_save_references,
     write_save,
 )
 
@@ -24,6 +32,7 @@ PRODUCTION_SCRIPT = REPO_ROOT / "scripts" / "cp3-production.py"
 VALIDATE_SCRIPT = REPO_ROOT / "scripts" / "cp3-validate.py"
 TESTDATA_DIR = Path(__file__).resolve().parent / "testdata"
 PRODUCTION_TESTDATA_DIR = TESTDATA_DIR / "production"
+FRACTIONAL_TESTDATA_DIR = TESTDATA_DIR / "production_fractional"
 INVALID_TESTDATA_DIR = TESTDATA_DIR / "invalid"
 
 
@@ -146,6 +155,26 @@ def test_write_save_round_trips_cleanly(tmp_path: Path) -> None:
     assert reloaded == updated
 
 
+def test_production_phase_preserves_buy_and_sell_offers(tmp_path: Path) -> None:
+    defs = load_definitions(TESTDATA_DIR / "valid")
+    save = load_save(TESTDATA_DIR / "valid" / "save.json", definitions=defs)
+
+    updated = run_production_phase(save, defs)
+    assert (
+        updated.firms_by_name["workers"].sell_offers
+        == save.firms_by_name["workers"].sell_offers
+    )
+    assert (
+        updated.firms_by_name["workers"].buy_offers
+        == save.firms_by_name["workers"].buy_offers
+    )
+
+    out_path = tmp_path / "with_offers.json"
+    write_save(updated, out_path)
+    reloaded = load_save(out_path, definitions=defs)
+    assert reloaded == updated
+
+
 def test_production_script_is_executable_and_overwrites_save_in_place(
     tmp_path: Path,
 ) -> None:
@@ -255,3 +284,193 @@ def test_production_cli_does_not_overwrite_on_validation_error(
     assert rc == 1
     assert "ERROR:" in captured.err
     assert bad_copy.read_text(encoding="utf-8") == original_content
+
+
+class _FixedRandom(random.Random):
+    """Deterministic stub RNG returning pre-configured values from random()."""
+
+    def __new__(cls, values: list[float]) -> _FixedRandom:
+        return super().__new__(cls)
+
+    def __init__(self, values: list[float]) -> None:
+        super().__init__(0)
+        self._values = iter(values)
+        self.calls = 0
+
+    def random(self) -> float:
+        self.calls += 1
+        return next(self._values)
+
+
+def test_round_output_count_exact_and_weighted_boundaries() -> None:
+    # Exact integer (including Decimal with .00) does not invoke RNG
+    unused_rng = _FixedRandom([])
+    assert round_output_count(8, unused_rng) == 8
+    assert round_output_count(Decimal("8.0"), unused_rng) == 8
+    assert round_output_count(Decimal("0.29") * 100, unused_rng) == 29
+    assert unused_rng.calls == 0
+
+    # 8.8 -> 80% chance of 9 (roll < 0.8), 20% chance of 8 (roll >= 0.8)
+    assert round_output_count(Decimal("8.8"), _FixedRandom([0.0])) == 9
+    assert round_output_count(Decimal("8.8"), _FixedRandom([0.7999])) == 9
+    assert round_output_count(Decimal("8.8"), _FixedRandom([0.8])) == 8
+    assert round_output_count(Decimal("8.8"), _FixedRandom([0.9999])) == 8
+
+
+def test_round_output_count_statistical_weighting() -> None:
+    rng = random.Random(12345)
+    trials = 10_000
+    results = [round_output_count(Decimal("8.8"), rng) for _ in range(trials)]
+
+    assert set(results) == {8, 9}
+    ratio_nine = results.count(9) / trials
+    assert 0.78 <= ratio_nine <= 0.82
+
+
+def test_fractional_readme_pop_growth_example() -> None:
+    """Verify '1POP ==> 1.1POP' evaluated 8 times produces 8.8POP -> 9 or 8."""
+    defs = load_definitions(FRACTIONAL_TESTDATA_DIR)
+    save = load_save(FRACTIONAL_TESTDATA_DIR / "save.json", definitions=defs)
+    firm = save.firms_by_name["readme-pop-growth"]
+
+    rounded_up, execs_up = evaluate_firm_production(
+        firm, defs, rng=_FixedRandom([0.5])
+    )
+    assert execs_up == [("grow-pop", 8)]
+    assert dict(rounded_up.supplies) == {"POP": 9}
+
+    rounded_down, execs_down = evaluate_firm_production(
+        firm, defs, rng=_FixedRandom([0.85])
+    )
+    assert execs_down == [("grow-pop", 8)]
+    assert dict(rounded_down.supplies) == {"POP": 8}
+
+    # Exact integer product (10 * 1.1 = 11.0) never invokes RNG
+    exact_firm = save.firms_by_name["exact-ten-pop"]
+    unused_rng = _FixedRandom([])
+    exact_out, _ = evaluate_firm_production(exact_firm, defs, rng=unused_rng)
+    assert dict(exact_out.supplies) == {"POP": 11}
+    assert unused_rng.calls == 0
+
+    # Fractional output < 1 (3 * 0.25 = 0.75LAB): 75% chance of 1LAB, 25% of 0 (omitted)
+    lab_firm = save.firms_by_name["fractional-labor"]
+    lab_hit, _ = evaluate_firm_production(lab_firm, defs, rng=_FixedRandom([0.74]))
+    assert dict(lab_hit.supplies) == {"POP": 3, "LAB": 1}
+
+    lab_miss, _ = evaluate_firm_production(lab_firm, defs, rng=_FixedRandom([0.75]))
+    assert dict(lab_miss.supplies) == {"POP": 3}
+
+
+def test_md5_seeding_is_reproducible_for_unchanged_save_file(tmp_path: Path) -> None:
+    save_a = tmp_path / "save_a.json"
+    save_b = tmp_path / "save_b.json"
+    shutil.copy2(FRACTIONAL_TESTDATA_DIR / "save.json", save_a)
+    shutil.copy2(FRACTIONAL_TESTDATA_DIR / "save.json", save_b)
+
+    # Verify seed_from_file derives directly from the file's md5sum
+    expected_seed = int(hashlib.md5(save_a.read_bytes()).hexdigest(), 16)
+    assert seed_from_file(save_a) == expected_seed
+    assert seed_from_file(save_b) == expected_seed
+
+    out_a = tmp_path / "out_a.json"
+    out_b = tmp_path / "out_b.json"
+
+    assert (
+        production_main(["-d", str(FRACTIONAL_TESTDATA_DIR), str(save_a), str(out_a)])
+        == 0
+    )
+    assert (
+        production_main(["-d", str(FRACTIONAL_TESTDATA_DIR), str(save_b), str(out_b)])
+        == 0
+    )
+
+    # Identical input files must yield byte-for-byte identical results
+    assert out_a.read_text(encoding="utf-8") == out_b.read_text(encoding="utf-8")
+
+    # Output must match direct run_production_phase seeded with the same MD5 seed
+    defs = load_definitions(FRACTIONAL_TESTDATA_DIR)
+    expected_state = run_production_phase(
+        load_save(save_a, definitions=defs),
+        defs,
+        rng=random.Random(expected_seed),
+    )
+    assert load_save(out_a, definitions=defs) == expected_state
+
+    # Changing the save file changes the MD5 seed
+    save_modified = tmp_path / "save_modified.json"
+    save_modified.write_text(
+        save_a.read_text(encoding="utf-8").replace("100.0", "101.0"),
+        encoding="utf-8",
+    )
+    assert seed_from_file(save_modified) != expected_seed
+
+
+def test_write_save_supports_device_files_and_symlinks(tmp_path: Path) -> None:
+    defs = load_definitions(PRODUCTION_TESTDATA_DIR)
+    save = load_save(PRODUCTION_TESTDATA_DIR / "save.json", definitions=defs)
+    updated = run_production_phase(save, defs)
+
+    # Writing to /dev/null succeeds without trying to create temp files in /dev
+    write_save(updated, "/dev/null")
+
+    # Writing through a symlink updates the target file without replacing the symlink
+    target_file = tmp_path / "target.json"
+    target_file.write_text("{}", encoding="utf-8")
+    link_file = tmp_path / "link.json"
+    link_file.symlink_to(target_file)
+
+    write_save(updated, link_file)
+    assert link_file.is_symlink()
+    assert load_save(target_file, definitions=defs) == updated
+
+
+def test_production_cli_outputs_clean_json_to_dev_stdout(tmp_path: Path) -> None:
+    input_copy = tmp_path / "save.json"
+    shutil.copy2(PRODUCTION_TESTDATA_DIR / "save.json", input_copy)
+    original_content = input_copy.read_text(encoding="utf-8")
+
+    # Case 1: /dev/stdout connected to a pipe (capture_output=True)
+    completed = subprocess.run(
+        [
+            str(PRODUCTION_SCRIPT),
+            "-d",
+            str(PRODUCTION_TESTDATA_DIR),
+            str(input_copy),
+            "/dev/stdout",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert input_copy.read_text(encoding="utf-8") == original_content
+    assert "Wrote /dev/stdout" in completed.stderr
+
+    defs = load_definitions(PRODUCTION_TESTDATA_DIR)
+    parsed = validate_save(json.loads(completed.stdout))
+    validate_save_references(parsed, defs)
+    assert dict(parsed.firms_by_name["readme-example"].supplies) == {
+        "FT": 1,
+        "LAB": 3,
+        "S": 3,
+        "CP": 30,
+    }
+
+    # Case 2: /dev/stdout redirected to a regular file
+    redirected_out = tmp_path / "redirected.json"
+    with redirected_out.open("w", encoding="utf-8") as out_fh:
+        completed_file = subprocess.run(
+            [
+                str(PRODUCTION_SCRIPT),
+                "-d",
+                str(PRODUCTION_TESTDATA_DIR),
+                str(input_copy),
+                "/dev/stdout",
+            ],
+            stdout=out_fh,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+    assert completed_file.returncode == 0, completed_file.stderr
+    assert load_save(redirected_out, definitions=defs) == parsed

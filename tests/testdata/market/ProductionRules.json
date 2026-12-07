@@ -1,0 +1,7 @@
+[
+    {
+        "name": "regular-labor",
+        "formula": "1POP + 1FOOD ==> 1POP + 1LAB",
+        "firm-types": ["workers"]
+    }
+]

@@ -18,6 +18,14 @@
                     "count": 100
                 }
             ],
+            "sell-offers": [
+                "15LAB@10",
+                "LAB@12.5"
+            ],
+            "buy-offers": [
+                "15FOOD@4",
+                "CP@.5"
+            ],
             "formulas": [
                 "regular-labor",
                 "universal-craft"
@@ -44,6 +52,9 @@
                     "symbol": "S",
                     "count": 2
                 }
+            ],
+            "sell-offers": [
+                "30FOOD@3.25"
             ],
             "formulas": [
                 "mill-grain",

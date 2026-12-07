@@ -1,0 +1,37 @@
+{
+    "firms": [
+        {
+            "name": "readme-pop-growth",
+            "firm-type": "workers",
+            "money": 100.0,
+            "supplies": [
+                {"symbol": "POP", "count": 8}
+            ],
+            "formulas": [
+                "grow-pop"
+            ]
+        },
+        {
+            "name": "exact-ten-pop",
+            "firm-type": "workers",
+            "money": 100.0,
+            "supplies": [
+                {"symbol": "POP", "count": 10}
+            ],
+            "formulas": [
+                "grow-pop"
+            ]
+        },
+        {
+            "name": "fractional-labor",
+            "firm-type": "workers",
+            "money": 50.0,
+            "supplies": [
+                {"symbol": "POP", "count": 3}
+            ],
+            "formulas": [
+                "partial-labor"
+            ]
+        }
+    ]
+}

@@ -6,7 +6,9 @@ import json
 import math
 import os
 import re
+import stat
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Sequence
@@ -15,6 +17,7 @@ from .models import (
     Definitions,
     Firm,
     Formula,
+    Offer,
     ProductionRule,
     SaveState,
     SupplyType,
@@ -22,7 +25,13 @@ from .models import (
 )
 
 SYMBOL_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
-FORMULA_TERM_PATTERN = re.compile(r"^(\d+)([A-Za-z][A-Za-z0-9_]*)$")
+FORMULA_INPUT_TERM_PATTERN = re.compile(r"^(\d+)([A-Za-z][A-Za-z0-9_]*)$")
+FORMULA_OUTPUT_TERM_PATTERN = re.compile(
+    r"^(\d+(?:\.\d+)?|\.\d+)([A-Za-z][A-Za-z0-9_]*)$"
+)
+OFFER_PATTERN = re.compile(
+    r"^(\d*)([A-Za-z][A-Za-z0-9_]*)@(\d+(?:\.\d+)?|\.\d+)$"
+)
 FORMULA_SEPARATOR = " ==> "
 
 SUPPLY_TYPE_ALLOWED_FIELDS = frozenset({"name", "description", "symbol"})
@@ -34,7 +43,9 @@ PRODUCTION_RULE_REQUIRED_FIELDS = frozenset({"name", "formula", "firm-types"})
 SAVE_ALLOWED_FIELDS = frozenset({"firms"})
 SAVE_REQUIRED_FIELDS = frozenset({"firms"})
 
-FIRM_ALLOWED_FIELDS = frozenset({"name", "firm-type", "money", "supplies", "formulas"})
+FIRM_ALLOWED_FIELDS = frozenset(
+    {"name", "firm-type", "money", "supplies", "formulas", "buy-offers", "sell-offers"}
+)
 FIRM_REQUIRED_FIELDS = frozenset({"name", "firm-type", "money", "supplies", "formulas"})
 
 FIRM_SUPPLY_ALLOWED_FIELDS = frozenset({"symbol", "count"})
@@ -56,14 +67,23 @@ def _load_json_file(path: Path) -> Any:
         ) from exc
 
 
-def _parse_formula_side(side_text: str, side_label: str) -> tuple[dict[str, int], list[str]]:
+def _parse_formula_side(
+    side_text: str,
+    side_label: str,
+    *,
+    allow_decimal: bool = False,
+) -> tuple[dict[str, Any], list[str]]:
     """Parse one side (inputs or outputs) of a production formula."""
     errors: list[str] = []
-    counts: dict[str, int] = {}
+    counts: dict[str, Any] = {}
 
     if not side_text.strip():
         errors.append(f"{side_label} side of formula must not be empty")
         return counts, errors
+
+    pattern = (
+        FORMULA_OUTPUT_TERM_PATTERN if allow_decimal else FORMULA_INPUT_TERM_PATTERN
+    )
 
     raw_terms = side_text.split("+")
     for raw_term in raw_terms:
@@ -72,19 +92,24 @@ def _parse_formula_side(side_text: str, side_label: str) -> tuple[dict[str, int]
             errors.append(f"{side_label} side of formula contains an empty term")
             continue
 
-        match = FORMULA_TERM_PATTERN.match(term)
+        match = pattern.match(term)
         if not match:
+            example = "'1POP', '1.1POP'" if allow_decimal else "'1POP', '15GRAIN'"
             errors.append(
                 f"{side_label} term {term!r} must have the form '<count><symbol>' "
-                f"(e.g. '1POP', '15GRAIN')"
+                f"(e.g. {example})"
             )
             continue
 
-        count = int(match.group(1))
+        raw_count = match.group(1)
         symbol = match.group(2)
+        count: int | Decimal = (
+            Decimal(raw_count) if "." in raw_count else int(raw_count)
+        )
         if count <= 0:
+            kind = "positive number" if allow_decimal else "positive integer"
             errors.append(
-                f"{side_label} term {term!r} must have a positive integer count"
+                f"{side_label} term {term!r} must have a {kind} count"
             )
             continue
 
@@ -103,7 +128,9 @@ def parse_formula(formula_text: str) -> Formula:
     """Validate and parse a production formula string into a Formula object.
 
     Expected format from README.md:
-        "<count><symbol> [+ ...] ==> <count><symbol> [+ ...]"
+        "<int_count><symbol> [+ ...] ==> <count><symbol> [+ ...]"
+    Input counts must be positive integers; output counts may be positive
+    integers or positive decimal numbers.
     """
     if not isinstance(formula_text, str):
         raise ValidationError([f"formula must be a string, got {type(formula_text).__name__}"])
@@ -117,8 +144,8 @@ def parse_formula(formula_text: str) -> Formula:
             [f"formula must contain {FORMULA_SEPARATOR!r} exactly once: {formula_text!r}"]
         )
 
-    inputs, input_errors = _parse_formula_side(parts[0], "input")
-    outputs, output_errors = _parse_formula_side(parts[1], "output")
+    inputs, input_errors = _parse_formula_side(parts[0], "input", allow_decimal=False)
+    outputs, output_errors = _parse_formula_side(parts[1], "output", allow_decimal=True)
     errors = input_errors + output_errors
     if errors:
         raise ValidationError(errors)
@@ -568,6 +595,76 @@ def _validate_firm_supplies(
     return MappingProxyType(supplies), []
 
 
+def parse_offer(offer_text: str) -> Offer:
+    """Validate and parse a buy-offer or sell-offer string into an Offer object.
+
+    Expected format from README.md:
+        "[<count>]<symbol>@<price>" (e.g. "5LAB@10", "LAB@12", "30GRAIN@2.1")
+    where optional count (when provided) is a positive integer (omitted means
+    no predefined limit), symbol is a supply identifier, and price is a
+    positive decimal number.
+    """
+    if not isinstance(offer_text, str):
+        raise ValidationError(
+            [f"offer must be a string, got {type(offer_text).__name__}"]
+        )
+
+    if not offer_text.strip():
+        raise ValidationError(["offer must be a non-empty string"])
+
+    match = OFFER_PATTERN.match(offer_text)
+    if not match:
+        raise ValidationError(
+            [
+                f"offer {offer_text!r} must have the form '[<count>]<symbol>@<price>' "
+                f"with an optional positive integer count, supply symbol, and positive "
+                f"decimal price (e.g. '5LAB@10', 'LAB@12', '30GRAIN@2.1')"
+            ]
+        )
+
+    raw_count = match.group(1)
+    count = int(raw_count) if raw_count else None
+    symbol = match.group(2)
+    price = Decimal(match.group(3))
+
+    errors: list[str] = []
+    if count is not None and count <= 0:
+        errors.append(f"offer {offer_text!r} must have a positive integer count")
+    if price <= 0:
+        errors.append(
+            f"offer {offer_text!r} must have a positive decimal price"
+        )
+    if errors:
+        raise ValidationError(errors)
+
+    return Offer(raw=offer_text, count=count, symbol=symbol, price=price)
+
+
+def _validate_firm_offers(
+    value: Any, prefix: str, field_name: str
+) -> tuple[tuple[Offer, ...] | None, list[str]]:
+    """Validate a firm's 'buy-offers' or 'sell-offers' list."""
+    if not isinstance(value, list):
+        return None, [
+            f"{prefix}.{field_name}: must be a list, got {type(value).__name__}"
+        ]
+
+    errors: list[str] = []
+    offers: list[Offer] = []
+
+    for o_index, entry in enumerate(value):
+        try:
+            offers.append(parse_offer(entry))
+        except ValidationError as exc:
+            for err in exc.errors:
+                errors.append(f"{prefix}.{field_name}[{o_index}]: {err}")
+
+    if errors:
+        return None, errors
+
+    return tuple(offers), []
+
+
 def _validate_firm_formulas(
     value: Any, prefix: str
 ) -> tuple[tuple[str, ...] | None, list[str]]:
@@ -699,11 +796,31 @@ def validate_save(data: Any, *, source: str | None = None) -> SaveState:
                 errors.extend(formula_errors)
                 item_valid = False
 
+        buy_offers: tuple[Offer, ...] | None = ()
+        if "buy-offers" in item:
+            buy_offers, buy_errors = _validate_firm_offers(
+                item["buy-offers"], prefix, "buy-offers"
+            )
+            if buy_errors:
+                errors.extend(buy_errors)
+                item_valid = False
+
+        sell_offers: tuple[Offer, ...] | None = ()
+        if "sell-offers" in item:
+            sell_offers, sell_errors = _validate_firm_offers(
+                item["sell-offers"], prefix, "sell-offers"
+            )
+            if sell_errors:
+                errors.extend(sell_errors)
+                item_valid = False
+
         if (
             item_valid
             and money_float is not None
             and supplies is not None
             and formulas is not None
+            and buy_offers is not None
+            and sell_offers is not None
         ):
             firms.append(
                 Firm(
@@ -712,6 +829,8 @@ def validate_save(data: Any, *, source: str | None = None) -> SaveState:
                     money=money_float,
                     supplies=supplies,
                     formulas=formulas,
+                    buy_offers=buy_offers,
+                    sell_offers=sell_offers,
                 )
             )
 
@@ -762,6 +881,20 @@ def validate_save_references(
                     f"formula {formula_name!r} is not allowed for this firm type"
                 )
 
+        for offer in firm.buy_offers:
+            if offer.symbol not in known_supplies:
+                errors.append(
+                    f"Firm {firm.name!r}: undefined supply symbol {offer.symbol!r} "
+                    f"in buy-offer {offer.raw!r} (not in SupplyTypes.json)"
+                )
+
+        for offer in firm.sell_offers:
+            if offer.symbol not in known_supplies:
+                errors.append(
+                    f"Firm {firm.name!r}: undefined supply symbol {offer.symbol!r} "
+                    f"in sell-offer {offer.raw!r} (not in SupplyTypes.json)"
+                )
+
     if errors:
         raise ValidationError(errors, source=source)
 
@@ -783,31 +916,53 @@ def load_save(
 
 def save_state_to_dict(save_state: SaveState) -> dict[str, Any]:
     """Serialize a SaveState into a JSON-compatible dictionary matching README.md."""
-    return {
-        "firms": [
-            {
-                "name": firm.name,
-                "firm-type": firm.firm_type,
-                "money": firm.money,
-                "supplies": [
-                    {"symbol": symbol, "count": count}
-                    for symbol, count in firm.supplies.items()
-                ],
-                "formulas": list(firm.formulas),
-            }
-            for firm in save_state.firms
-        ]
-    }
+    firms_data: list[dict[str, Any]] = []
+    for firm in save_state.firms:
+        entry: dict[str, Any] = {
+            "name": firm.name,
+            "firm-type": firm.firm_type,
+            "money": firm.money,
+            "supplies": [
+                {"symbol": symbol, "count": count}
+                for symbol, count in firm.supplies.items()
+            ],
+        }
+        if firm.sell_offers:
+            entry["sell-offers"] = [offer.raw for offer in firm.sell_offers]
+        if firm.buy_offers:
+            entry["buy-offers"] = [offer.raw for offer in firm.buy_offers]
+        entry["formulas"] = list(firm.formulas)
+        firms_data.append(entry)
+    return {"firms": firms_data}
 
 
 def write_save(save_state: SaveState, path: str | Path) -> None:
-    """Atomically write a SaveState as formatted JSON to disk."""
+    """Write a SaveState as formatted JSON to disk or a device/special file.
+
+    Regular files (and new file paths) are written atomically via a temporary
+    file in the same directory. Device files (such as /dev/stdout or /dev/null),
+    FIFOs, and symlinks are opened and written directly.
+    """
     target = Path(path)
     payload = json.dumps(save_state_to_dict(save_state), indent=4) + "\n"
 
     existing_mode: int | None = None
-    if target.exists():
-        existing_mode = target.stat().st_mode
+    use_atomic = True
+    try:
+        lstat_result = os.lstat(target)
+    except FileNotFoundError:
+        lstat_result = None
+
+    if lstat_result is not None:
+        if stat.S_ISREG(lstat_result.st_mode):
+            existing_mode = lstat_result.st_mode
+        else:
+            use_atomic = False
+
+    if not use_atomic:
+        with target.open("w", encoding="utf-8") as out_file:
+            out_file.write(payload)
+        return
 
     tmp_path: Path | None = None
     try:

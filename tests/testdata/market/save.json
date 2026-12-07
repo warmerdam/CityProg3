@@ -1,0 +1,95 @@
+{
+    "firms": [
+        {
+            "name": "workers",
+            "firm-type": "workers",
+            "money": 5.0,
+            "supplies": [
+                {"symbol": "POP", "count": 10},
+                {"symbol": "LAB", "count": 5}
+            ],
+            "sell-offers": [
+                "3LAB@10",
+                "LAB@12"
+            ],
+            "buy-offers": [
+                "10FOOD@4"
+            ],
+            "formulas": [
+                "regular-labor"
+            ]
+        },
+        {
+            "name": "farm1",
+            "firm-type": "farm",
+            "money": 30.0,
+            "supplies": [
+                {"symbol": "GRAIN", "count": 10}
+            ],
+            "sell-offers": [
+                "10GRAIN@2"
+            ],
+            "buy-offers": [
+                "2LAB@14",
+                "2LAB@10"
+            ],
+            "formulas": []
+        },
+        {
+            "name": "farm2",
+            "firm-type": "farm",
+            "money": 20.0,
+            "supplies": [
+                {"symbol": "GRAIN", "count": 10}
+            ],
+            "sell-offers": [
+                "10GRAIN@2"
+            ],
+            "buy-offers": [
+                "2LAB@12",
+                "1LAB@10"
+            ],
+            "formulas": []
+        },
+        {
+            "name": "miller",
+            "firm-type": "industrial",
+            "money": 100.0,
+            "supplies": [
+                {"symbol": "FOOD", "count": 15}
+            ],
+            "sell-offers": [
+                "15FOOD@3"
+            ],
+            "buy-offers": [
+                "2LAB@10",
+                "30GRAIN@2.1"
+            ],
+            "formulas": []
+        },
+        {
+            "name": "mine1",
+            "firm-type": "mine",
+            "money": 10.0,
+            "supplies": [
+                {"symbol": "I", "count": 2}
+            ],
+            "sell-offers": [
+                "2I@15"
+            ],
+            "buy-offers": [],
+            "formulas": []
+        },
+        {
+            "name": "smelter",
+            "firm-type": "industrial",
+            "money": 50.0,
+            "supplies": [],
+            "sell-offers": [],
+            "buy-offers": [
+                "2I@18"
+            ],
+            "formulas": []
+        }
+    ]
+}

@@ -8,11 +8,13 @@ import os
 import subprocess
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from decimal import Decimal
 from pathlib import Path
 
 from cityprog3 import (
     Definitions,
     Firm,
+    Offer,
     ProductionRule,
     SaveState,
     SupplyType,
@@ -25,6 +27,7 @@ from cityprog3 import (
     load_save,
     load_supply_types,
     parse_formula,
+    parse_offer,
     validate_rule_firm_types,
     validate_rule_symbols,
     validate_save_references,
@@ -119,6 +122,30 @@ class FormulaParsingTests(unittest.TestCase):
         self.assertEqual(dict(formula.inputs), {"POP": 1, "FOOD": 1, "CP": 1})
         self.assertEqual(dict(formula.outputs), {"POP": 1, "LAB": 1})
         self.assertEqual(formula.symbols, frozenset({"POP", "FOOD", "CP", "LAB"}))
+
+    def test_valid_non_integral_output_coefficients(self) -> None:
+        formula = parse_formula("1POP + 1FOOD ==> 1.1POP + 0.5LAB + .25CP")
+        self.assertEqual(dict(formula.inputs), {"POP": 1, "FOOD": 1})
+        self.assertEqual(
+            dict(formula.outputs),
+            {
+                "POP": Decimal("1.1"),
+                "LAB": Decimal("0.5"),
+                "CP": Decimal("0.25"),
+            },
+        )
+
+    def test_rejects_invalid_decimal_formulas(self) -> None:
+        for bad in [
+            "1.5POP ==> 1LAB",
+            "1POP ==> 0.0LAB",
+            "1POP ==> -0.5LAB",
+            "1POP ==> 1.LAB",
+            "1POP ==> 1.2.3LAB",
+        ]:
+            with self.subTest(formula=bad):
+                with self.assertRaises(ValidationError):
+                    parse_formula(bad)
 
     def test_rejects_non_string_and_empty_formula(self) -> None:
         for bad in [123, None, "", "   "]:
@@ -257,11 +284,37 @@ class SaveFileValidationTests(unittest.TestCase):
         self.assertEqual(workers.money, 100.0)
         self.assertEqual(dict(workers.supplies), {"POP": 25, "CP": 100, "FOOD": 100})
         self.assertEqual(workers.formulas, ("regular-labor", "universal-craft"))
+        self.assertEqual(
+            workers.sell_offers,
+            (
+                Offer(raw="15LAB@10", count=15, symbol="LAB", price=Decimal("10")),
+                Offer(raw="LAB@12.5", count=None, symbol="LAB", price=Decimal("12.5")),
+            ),
+        )
+        self.assertFalse(workers.sell_offers[0].is_unlimited)
+        self.assertTrue(workers.sell_offers[1].is_unlimited)
+        self.assertEqual(
+            workers.buy_offers,
+            (
+                Offer(raw="15FOOD@4", count=15, symbol="FOOD", price=Decimal("4")),
+                Offer(raw="CP@.5", count=None, symbol="CP", price=Decimal("0.5")),
+            ),
+        )
+        self.assertTrue(workers.buy_offers[1].is_unlimited)
+
+        mill_co = save_state.firms_by_name["mill-co"]
+        self.assertEqual(
+            mill_co.sell_offers,
+            (Offer(raw="30FOOD@3.25", count=30, symbol="FOOD", price=Decimal("3.25")),),
+        )
+        self.assertEqual(mill_co.buy_offers, ())
 
         empty_farm = save_state.firms_by_name["empty-farm"]
         self.assertEqual(empty_farm.money, 0.0)
         self.assertEqual(dict(empty_farm.supplies), {})
         self.assertEqual(empty_farm.formulas, ())
+        self.assertEqual(empty_farm.buy_offers, ())
+        self.assertEqual(empty_farm.sell_offers, ())
 
     def test_rejects_malformed_json(self) -> None:
         with self.assertRaises(ValidationError) as ctx:
@@ -330,6 +383,73 @@ class SaveFileValidationTests(unittest.TestCase):
 
         with self.assertRaises(ValidationError):
             load_save(INVALID_DIR / "save_bad_references.json", definitions=defs)
+
+    def test_parse_offer_valid_and_invalid(self) -> None:
+        self.assertEqual(
+            parse_offer("5LAB@10"),
+            Offer(raw="5LAB@10", count=5, symbol="LAB", price=Decimal("10")),
+        )
+        self.assertEqual(
+            parse_offer("30GRAIN@2.1"),
+            Offer(raw="30GRAIN@2.1", count=30, symbol="GRAIN", price=Decimal("2.1")),
+        )
+        unlimited = parse_offer("LAB@12")
+        self.assertEqual(
+            unlimited,
+            Offer(raw="LAB@12", count=None, symbol="LAB", price=Decimal("12")),
+        )
+        self.assertTrue(unlimited.is_unlimited)
+        self.assertEqual(
+            parse_offer("GRAIN@3.5"),
+            Offer(raw="GRAIN@3.5", count=None, symbol="GRAIN", price=Decimal("3.5")),
+        )
+        for bad in [
+            "",
+            "   ",
+            "@12",
+            "5@12",
+            "0LAB@10",
+            "-1LAB@10",
+            "1.5LAB@10",
+            "5LAB@0",
+            "LAB@0",
+            "5LAB@0.0",
+            "5LAB@-2.5",
+            "5LAB@10.",
+            "5LAB@abc",
+            "5LAB10",
+            "5 LAB@10",
+        ]:
+            with self.subTest(offer=bad):
+                with self.assertRaises(ValidationError):
+                    parse_offer(bad)
+
+    def test_rejects_bad_offers_fixture(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_save(INVALID_DIR / "save_bad_offers.json")
+        self.assertEqual(len(ctx.exception.errors), 14)
+        joined = "\n".join(ctx.exception.errors)
+        self.assertIn("firms[0].buy-offers: must be a list", joined)
+        self.assertIn("firms[0].sell-offers: must be a list", joined)
+        self.assertIn("buy-offers[1]: offer '@12'", joined)
+        self.assertIn("buy-offers[3]: offer '0LAB@10' must have a positive integer count", joined)
+        self.assertIn("sell-offers[0]: offer '5LAB@0' must have a positive decimal price", joined)
+        self.assertIn("sell-offers[1]: offer '5LAB@0.0' must have a positive decimal price", joined)
+
+    def test_rejects_undefined_offer_supply_symbols(self) -> None:
+        defs = load_definitions(VALID_DIR, check_references=True)
+        save_state = load_save(INVALID_DIR / "save_bad_offer_references.json")
+        self.assertEqual(len(save_state.firms), 1)
+
+        with self.assertRaises(ValidationError) as ctx:
+            validate_save_references(save_state, defs)
+        self.assertEqual(len(ctx.exception.errors), 2)
+        joined = "\n".join(ctx.exception.errors)
+        self.assertIn("undefined supply symbol 'IRON' in buy-offer '5IRON@10'", joined)
+        self.assertIn("undefined supply symbol 'GOLD' in sell-offer '3GOLD@25.5'", joined)
+
+        with self.assertRaises(ValidationError):
+            load_save(INVALID_DIR / "save_bad_offer_references.json", definitions=defs)
 
     def test_missing_file_raises_file_not_found(self) -> None:
         with self.assertRaises(FileNotFoundError):

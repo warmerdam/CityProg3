@@ -1,0 +1,23 @@
+{
+    "firms": [
+        {
+            "name": "trader",
+            "firm-type": "workers",
+            "money": 50.0,
+            "supplies": [
+                {
+                    "symbol": "LAB",
+                    "count": 5
+                }
+            ],
+            "buy-offers": [
+                "5IRON@10",
+                "2FOOD@4"
+            ],
+            "sell-offers": [
+                "3GOLD@25.5"
+            ],
+            "formulas": []
+        }
+    ]
+}

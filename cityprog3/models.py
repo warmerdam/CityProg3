@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Mapping
 
 
@@ -32,7 +33,7 @@ class Formula:
 
     raw: str
     inputs: Mapping[str, int]
-    outputs: Mapping[str, int]
+    outputs: Mapping[str, int | Decimal]
 
     @property
     def symbols(self) -> frozenset[str]:
@@ -76,6 +77,24 @@ class Definitions:
 
 
 @dataclass(frozen=True)
+class Offer:
+    """A parsed buy or sell offer for a firm in a save file.
+
+    When ``count`` is ``None``, the offer has no predefined quantity limit.
+    """
+
+    raw: str
+    count: int | None
+    symbol: str
+    price: Decimal
+
+    @property
+    def is_unlimited(self) -> bool:
+        """True if the offer has no predefined count limit."""
+        return self.count is None
+
+
+@dataclass(frozen=True)
 class Firm:
     """A firm entry from a save file."""
 
@@ -84,6 +103,8 @@ class Firm:
     money: float
     supplies: Mapping[str, int]
     formulas: tuple[str, ...]
+    buy_offers: tuple[Offer, ...] = ()
+    sell_offers: tuple[Offer, ...] = ()
 
 
 @dataclass(frozen=True)

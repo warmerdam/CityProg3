@@ -1,0 +1,27 @@
+[
+    {
+        "name": "Population",
+        "description": "Ordinary working population.",
+        "symbol": "POP"
+    },
+    {
+        "name": "Labor",
+        "description": "Regular labor.",
+        "symbol": "LAB"
+    },
+    {
+        "name": "Grain",
+        "description": "Cereal grain.",
+        "symbol": "GRAIN"
+    },
+    {
+        "name": "Food",
+        "description": "Processed food.",
+        "symbol": "FOOD"
+    },
+    {
+        "name": "Iron Ore",
+        "description": "Raw iron ore.",
+        "symbol": "I"
+    }
+]

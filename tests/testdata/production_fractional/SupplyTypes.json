@@ -1,0 +1,12 @@
+[
+    {
+        "name": "Population",
+        "description": "Ordinary working population.",
+        "symbol": "POP"
+    },
+    {
+        "name": "Labor",
+        "description": "Regular labor.",
+        "symbol": "LAB"
+    }
+]

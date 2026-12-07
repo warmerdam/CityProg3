@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import random
 import sys
 from pathlib import Path
 from typing import Sequence
@@ -18,8 +20,21 @@ from cityprog3 import (  # noqa: E402
     evaluate_firm_production,
     load_definitions,
     load_save,
+    seed_from_file,
     write_save,
 )
+
+
+def _is_stdout_path(path: Path) -> bool:
+    """Return True if path refers to standard output (e.g. /dev/stdout)."""
+    if str(path) in {"/dev/stdout", "/dev/fd/1", "/proc/self/fd/1"}:
+        return True
+    try:
+        stdout_stat = os.fstat(sys.stdout.fileno())
+        path_stat = os.stat(path)
+        return os.path.samestat(stdout_stat, path_stat)
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -69,19 +84,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         definitions = load_definitions(definitions_dir, check_references=True)
         save_state = load_save(save_path, definitions=definitions)
+        phase_rng = random.Random(seed_from_file(save_path))
     except (OSError, ValidationError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
+    status_stream = sys.stderr if _is_stdout_path(output_path) else sys.stdout
+
     updated_firms = []
     for firm in save_state.firms:
-        updated_firm, executions = evaluate_firm_production(firm, definitions)
+        updated_firm, executions = evaluate_firm_production(
+            firm, definitions, rng=phase_rng
+        )
         updated_firms.append(updated_firm)
         if executions:
             summary = ", ".join(f"{name} x{count}" for name, count in executions)
         else:
             summary = "no formulas"
-        print(f"{firm.name}: {summary}")
+        print(f"{firm.name}: {summary}", file=status_stream)
 
     updated_state = SaveState(firms=tuple(updated_firms))
 
@@ -92,7 +112,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     action = "Updated" if output_path == save_path else "Wrote"
-    print(f"{action} {output_path} ({len(updated_state.firms)} firms)")
+    print(
+        f"{action} {output_path} ({len(updated_state.firms)} firms)",
+        file=status_stream,
+    )
     return 0
 
 

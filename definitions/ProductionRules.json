@@ -1,7 +1,12 @@
 [
     {
 	"name": "regular-labor",
-	"formula": "1POP + 1FOOD + 1CP ==> 1POP + 1LAB",
+	"formula": "1POP + 1FOOD + 1CP ==> 1.01POP + 1LAB",
+	"firm-types": [ "workers" ]
+    },
+    {
+	"name": "subsistence-labor",
+	"formula": "1POP ==> 0.99POP + 0.2LAB",
 	"firm-types": [ "workers" ]
     },
     {

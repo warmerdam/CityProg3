@@ -1,0 +1,36 @@
+{
+    "firms": [
+        {
+            "name": "non-list-offers",
+            "firm-type": "workers",
+            "money": 10.0,
+            "supplies": [],
+            "buy-offers": "5LAB@10",
+            "sell-offers": {},
+            "formulas": []
+        },
+        {
+            "name": "bad-offer-strings",
+            "firm-type": "workers",
+            "money": 10.0,
+            "supplies": [],
+            "buy-offers": [
+                123,
+                "@12",
+                "1.5LAB@10",
+                "0LAB@10",
+                "-2LAB@10",
+                "5LAB10"
+            ],
+            "sell-offers": [
+                "5LAB@0",
+                "5LAB@0.0",
+                "5LAB@-1.5",
+                "5LAB@10.",
+                "5LAB@abc",
+                "5 LAB@10"
+            ],
+            "formulas": []
+        }
+    ]
+}

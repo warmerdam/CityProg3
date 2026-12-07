@@ -1,0 +1,17 @@
+[
+    {
+        "name": "grow-pop",
+        "formula": "1POP ==> 1.1POP",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "partial-labor",
+        "formula": "1POP ==> 1POP + 0.25LAB",
+        "firm-types": ["workers"]
+    },
+    {
+        "name": "bonus-labor",
+        "formula": "1POP ==> 1POP + 0.75LAB",
+        "firm-types": ["workers"]
+    }
+]

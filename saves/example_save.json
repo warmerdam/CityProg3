@@ -3,7 +3,7 @@
 	{
 	    "name": "workers",
 	    "firm-type": "workers",
-	    "money": 100.0,
+	    "money": 1000.0,
 	    "supplies": [
 		{
 		    "symbol": "POP",
@@ -18,14 +18,16 @@
 		    "count": 100
 		}
 	    ],
+	    "sell-offers": [ "15LAB@10", "LAB@12" ],
+	    "buy-offers": [ "15FOOD@4", "15CP@4", "25FOOD@3", "25CP@2" ],
 	    "formulas": [
-		"regular-labor"
+		"regular-labor", "subsistence-labor"
 	    ]
 	},
 	{
 	    "name": "farm1",
 	    "firm-type": "farm",
-	    "money": 10.0,
+	    "money": 25.0,
 	    "supplies": [
 		{
 		    "symbol": "LANDA",
@@ -40,6 +42,8 @@
 		    "count": 1
 		}
 	    ],
+	    "sell-offers": [ "10GRAIN@2", "GRAIN@3" ],
+	    "buy-offers": [ "1LAB@10", "1LAB@14" ],
 	    "formulas": [
 		"grow-grain"
 	    ]
@@ -47,7 +51,7 @@
 	{
 	    "name": "farm2",
 	    "firm-type": "farm",
-	    "money": 10.0,
+	    "money": 25.0,
 	    "supplies": [
 		{
 		    "symbol": "LANDA",
@@ -62,6 +66,8 @@
 		    "count": 1
 		}
 	    ],
+	    "sell-offers": [ "10GRAIN@2", "GRAIN@3" ],
+	    "buy-offers": [ "1LAB@10", "1LAB@14" ],
 	    "formulas": [
 		"grow-grain"
 	    ]
@@ -69,7 +75,7 @@
 	{
 	    "name": "Westons",
 	    "firm-type": "industrial",
-	    "money": 10.0,
+	    "money": 100.0,
 	    "supplies": [
 		{
 		    "symbol": "FT",
@@ -88,6 +94,8 @@
 		    "count": 1
 		}
 	    ],
+	    "sell-offers": [ "10FOOD@4", "20FOOD@3" ],
+	    "buy-offers": [ "1LAB@12", "1LAB@10", "30GRAIN@2.1"],
 	    "formulas": [
 		"mill-grain"
 	    ]
@@ -102,6 +110,7 @@
 		    "count": 1
 		}
 	    ],
+	    "sell-offers": [ "25E@1.2", "25E@1" ],
 	    "formulas": [
 		"hydro-electricity"
 	    ]
@@ -109,7 +118,7 @@
 	{
 	    "name": "Gizmo Inc",
 	    "firm-type": "industrial",
-	    "money": 10.0,
+	    "money": 100.0,
 	    "supplies": [
 		{
 		    "symbol": "FT",
@@ -124,6 +133,8 @@
 		    "count": 3
 		}
 	    ],
+	    "sell-offers": [ "20CP@3", "20CP@4" ],
+	    "buy-offers": [ "3LAB@12", "2S@45", "3LAB@10", "2S@35"],
 	    "formulas": [
 		"make-consumer-products"
 	    ]
@@ -131,7 +142,7 @@
 	{
 	    "name": "Stelco",
 	    "firm-type": "industrial",
-	    "money": 10.0,
+	    "money": 100.0,
 	    "supplies": [
 		{
 		    "symbol": "FN",
@@ -150,6 +161,8 @@
 		    "count": 2
 		}
 	    ],
+	    "sell-offers": [ "2S@45", "2S@30" ],
+	    "buy-offers": [ "1E@1.2", "1LAB@12", "2I@18", "1LAB@10", "2I@14"],
 	    "formulas": [
 		"smelt-steel"
 	    ]
@@ -157,7 +170,7 @@
 	{
 	    "name": "WSI Mines",
 	    "firm-type": "mine",
-	    "money": 10.0,
+	    "money": 25.0,
 	    "supplies": [
 		{
 		    "symbol": "MINE",
@@ -172,6 +185,8 @@
 		    "count": 1
 		}
 	    ],
+	    "sell-offers": [ "1I@15", "3I@12" ],
+	    "buy-offers": [ "1LAB@12", "1LAB@10"],
 	    "formulas": [
 		"mine-iron"
 	    ]
@@ -179,7 +194,7 @@
 	{
 	    "name": "IronOreCo",
 	    "firm-type": "mine",
-	    "money": 10.0,
+	    "money": 25.0,
 	    "supplies": [
 		{
 		    "symbol": "MINE",
@@ -194,6 +209,8 @@
 		    "count": 1
 		}
 	    ],
+	    "sell-offers": [ "1I@15", "3I@12" ],
+	    "buy-offers": [ "1LAB@12", "1LAB@10"],
 	    "formulas": [
 		"mine-iron"
 	    ]
