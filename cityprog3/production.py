@@ -12,6 +12,8 @@ from types import MappingProxyType
 from .loader import save_state_to_dict, validate_save_references
 from .models import Definitions, Firm, SaveState
 
+GOLD_SYMBOL = "GOLD"
+
 
 def seed_from_bytes(data: bytes) -> int:
     """Derive a deterministic integer RNG seed from the MD5 digest of data."""
@@ -96,9 +98,13 @@ def evaluate_firm_production(
             )
 
     merged_supplies = dict(input_supplies)
+    money = Decimal(str(firm.money))
     for symbol, amount in output_supplies.items():
         produced_int = round_output_count(amount, phase_rng)
-        merged_supplies[symbol] = merged_supplies.get(symbol, 0) + produced_int
+        if symbol == GOLD_SYMBOL:
+            money += Decimal(produced_int)
+        else:
+            merged_supplies[symbol] = merged_supplies.get(symbol, 0) + produced_int
 
     final_supplies = {
         symbol: count for symbol, count in merged_supplies.items() if count > 0
@@ -107,7 +113,7 @@ def evaluate_firm_production(
     updated_firm = Firm(
         name=firm.name,
         firm_type=firm.firm_type,
-        money=firm.money,
+        money=float(money),
         supplies=MappingProxyType(final_supplies),
         formulas=firm.formulas,
         buy_offers=firm.buy_offers,

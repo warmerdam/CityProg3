@@ -40,6 +40,11 @@
 	"firm-types": [ "industrial" ]
     },
     {
+	"name": "mine-gold",
+	"formula": "1M + 1LAB + 1GMINE ==> 1M + 1GMINE + 15GOLD",
+	"firm-types": [ "mine" ]
+    },
+    {
 	"name": "make-machine",
 	"formula": "1FT + 1LAB + 1E + 1S ==> 1FT + 1M",
 	"firm-types": [ "industrial" ]
@@ -76,7 +81,7 @@
     },
     {
 	"name": "make-consumer-products",
-	"formula": "1FT + 1S + 3LAB ==> 1FT + 30CP",
+	"formula": "1FT + 1E + 1L + 1S + 3LAB ==> 1FT + 30CP",
 	"firm-types": [ "industrial" ]
     }
 ]

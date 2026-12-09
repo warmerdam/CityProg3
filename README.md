@@ -88,6 +88,9 @@ Some points of note:
  - for each production phase, the random number generator is seeded from the MD5
    checksum of the save file so that running on an unchanged save file produces the
    same random choices.
+ - any production of the `GOLD` supply type is immediately converted into the firm's
+   `money` attribute at a rate of 1 `GOLD` = 1.0 `money` instead of being stored in
+   the firm's supplies.
 
 To run a production phase on a save file (overwriting it in place, or writing to an
 optional output save file):
@@ -130,12 +133,13 @@ algorithm.
    the market price will be the corresponding (lower) sell price, not the buy price.
 
  - Once the market price is determined, all sell orders under the market price are
-   evaluated -- the supply is removed from the firm and the money is added to the
-   firm.  For offers at the market price, the same process id done, but it is
-   possible not all supplies will be sold depending on the buy demand at that price.
-   Where sell orders will only be partially fulfilled they will be done in the order
-   that firms are defined in the save file.   Note that all sales will happen at
-   the market price even if a lower price was offered.
+   evaluated -- the supply is removed from the firm and the money earned is held
+   aside until the end of the market phase.  For offers at the market price, the
+   same process is done, but it is possible not all supplies will be sold depending
+   on the buy demand at that price.  Where sell orders will only be partially
+   fulfilled they will be done in the order that firms are defined in the save file.
+   Note that all sales will happen at the market price even if a lower price was
+   offered.
 
  - Then all the firm buy orders above or at the market price are satisfied with
    the firms supply count being increased by the appropriate amount and money
@@ -143,6 +147,10 @@ algorithm.
    price.  Also, firm buy orders at the market price may not all be satisfied
    depending on the total count of supplies available at that price.  Buy orders
    will be filled in the order of the firms definitions in the save file.
+
+ - Once all supply types have been evaluated, money earned from sales during the
+   market phase is added back to each firm (so sales proceeds cannot be used to
+   purchase supplies in the same market phase).
 
 To run a market phase on a save file (reporting market prices and units transferred,
 with `-v`/`--verbose` to list every buy and sell operation):

@@ -11,10 +11,13 @@ import shutil
 import subprocess
 from decimal import Decimal
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 
 from cityprog3 import (
+    Firm,
+    SaveState,
     ValidationError,
     evaluate_firm_production,
     load_definitions,
@@ -474,3 +477,56 @@ def test_production_cli_outputs_clean_json_to_dev_stdout(tmp_path: Path) -> None
         )
     assert completed_file.returncode == 0, completed_file.stderr
     assert load_save(redirected_out, definitions=defs) == parsed
+
+
+def test_gold_production_converts_directly_into_firm_money() -> None:
+    defs = load_definitions(PRODUCTION_TESTDATA_DIR)
+
+    # Integral GOLD: mine-gold runs twice -> 30 GOLD converted into +30.0 money (not in supplies)
+    gold_mine = Firm(
+        name="klondike",
+        firm_type="mine",
+        money=12.5,
+        supplies=MappingProxyType({"M": 2, "LAB": 3, "GMINE": 2}),
+        formulas=("mine-gold",),
+    )
+    updated, execs = evaluate_firm_production(gold_mine, defs)
+    assert execs == [("mine-gold", 2)]
+    assert updated.money == pytest.approx(42.5)
+    assert "GOLD" not in updated.supplies
+    assert dict(updated.supplies) == {"M": 2, "LAB": 1, "GMINE": 2}
+
+    # Zero iterations leaves money unchanged
+    idle_mine = Firm(
+        name="dry-mine",
+        firm_type="mine",
+        money=12.5,
+        supplies=MappingProxyType({"M": 1, "GMINE": 1}),
+        formulas=("mine-gold",),
+    )
+    updated_idle, execs_idle = evaluate_firm_production(idle_mine, defs)
+    assert execs_idle == [("mine-gold", 0)]
+    assert updated_idle.money == pytest.approx(12.5)
+    assert "GOLD" not in updated_idle.supplies
+
+    # Fractional GOLD: 1LAB ==> 1.5GOLD rounds via RNG and converts 1:1 to money
+    panning_firm = Firm(
+        name="panner",
+        firm_type="mine",
+        money=10.0,
+        supplies=MappingProxyType({"LAB": 1}),
+        formulas=("pan-gold",),
+    )
+    up_firm, _ = evaluate_firm_production(panning_firm, defs, rng=_FixedRandom([0.2]))
+    assert up_firm.money == pytest.approx(12.0)
+    assert dict(up_firm.supplies) == {}
+
+    down_firm, _ = evaluate_firm_production(panning_firm, defs, rng=_FixedRandom([0.8]))
+    assert down_firm.money == pytest.approx(11.0)
+    assert dict(down_firm.supplies) == {}
+
+    # Also works through run_production_phase on a full SaveState
+    updated_state = run_production_phase(SaveState(firms=(gold_mine, idle_mine)), defs)
+    assert updated_state.firms_by_name["klondike"].money == pytest.approx(42.5)
+    assert "GOLD" not in updated_state.firms_by_name["klondike"].supplies
+    assert updated_state.firms_by_name["dry-mine"].money == pytest.approx(12.5)

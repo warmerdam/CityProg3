@@ -195,8 +195,8 @@ def test_partial_sell_and_buy_fulfillment_respects_save_file_firm_order() -> Non
     assert by_name["buyer"].money == 50.0
 
 
-def test_full_market_phase_supply_order_and_sequential_money() -> None:
-    """Verify full market phase across POP, LAB, GRAIN, FOOD, I in SupplyTypes order."""
+def test_full_market_phase_supply_order_and_deferred_sales_money() -> None:
+    """Verify SupplyTypes order and that sales proceeds cannot be spent in the same phase."""
     defs = load_definitions(MARKET_TESTDATA_DIR)
     save = load_save(MARKET_TESTDATA_DIR / "save.json", definitions=defs)
 
@@ -220,30 +220,28 @@ def test_full_market_phase_supply_order_and_sequential_money() -> None:
     # 2. LAB:
     # Sell: workers 3@10, 2@12 -> S(10)=3, S(12)=5
     # Buy: farm1 2@14 (rem 2.0 -> 0@10), farm2 1@12 (rem 8.0 -> 0@10), miller 2@10
-    # -> D(14)=2, D(12)=3, D(10)=5. At P=10: S(10)=3, D(10)=5, D_above(10)=3 <= 3!
-    # At P=12: S(12)=5, D(12)=3 -> max volume is 3 (at both P=10 and P=12, wait:
-    # S(10)=3 == D(12)=3 -> exact match across [10, 12], picks lower sell price 10!)
+    # -> D(14)=2, D(12)=3, D(10)=5. Exact match S(10)=3 == D(12)=3 -> lower sell price 10!
     assert by_symbol["LAB"].market_price == Decimal("10")
     assert by_symbol["LAB"].units_transferred == 3
-    # workers earns 3 * 10 = 30.0 -> now has 35.0 money before FOOD is evaluated!
+    # workers earns 3 * 10 = 30.0, held until end of phase (only initial 5.0 is spendable!)
 
     # 3. GRAIN: farm1 10@2 + farm2 10@2 vs miller 30@2.1 -> 20 units @ 2.1
     assert by_symbol["GRAIN"].market_price == Decimal("2.1")
     assert by_symbol["GRAIN"].units_transferred == 20
 
-    # 4. FOOD: workers now has 35.0 money (started with 5.0 + 30.0 from LAB!),
-    # so "10FOOD@4" reserves 8FOOD@4 (32.0 <= 35.0); miller sells 15FOOD@3 -> 8 units @ 3!
+    # 4. FOOD: workers still only has 5.0 spendable money (30.0 from LAB is held until end),
+    # so "10FOOD@4" reserves only 1FOOD@4 (4.0 <= 5.0); miller sells 15FOOD@3 -> 1 unit @ 3!
     assert by_symbol["FOOD"].market_price == Decimal("3")
-    assert by_symbol["FOOD"].units_transferred == 8
+    assert by_symbol["FOOD"].units_transferred == 1
 
     # 5. I: mine1 2I@15 vs smelter 2I@18 -> exact count match -> 2 units @ 15
     assert by_symbol["I"].market_price == Decimal("15")
     assert by_symbol["I"].units_transferred == 2
 
     firms = result.save_state.firms_by_name
-    # workers: 5.0 + 30.0 (LAB) - 24.0 (8 FOOD @ 3) = 11.0; LAB: 2 left, FOOD: 8 gained
-    assert firms["workers"].money == pytest.approx(11.0)
-    assert dict(firms["workers"].supplies) == {"POP": 10, "LAB": 2, "FOOD": 8}
+    # workers: 5.0 - 3.0 (1 FOOD @ 3) + 30.0 (deferred LAB proceeds) = 32.0
+    assert firms["workers"].money == pytest.approx(32.0)
+    assert dict(firms["workers"].supplies) == {"POP": 10, "LAB": 2, "FOOD": 1}
 
     # farm1: 30.0 - 20.0 (2 LAB @ 10) + 21.0 (10 GRAIN @ 2.1) = 31.0
     assert firms["farm1"].money == pytest.approx(31.0)
@@ -253,15 +251,21 @@ def test_full_market_phase_supply_order_and_sequential_money() -> None:
     assert firms["farm2"].money == pytest.approx(31.0)
     assert dict(firms["farm2"].supplies) == {"LAB": 1}
 
-    # miller: 100.0 - 42.0 (20 GRAIN @ 2.1) + 24.0 (8 FOOD @ 3) = 82.0
-    assert firms["miller"].money == pytest.approx(82.0)
-    assert dict(firms["miller"].supplies) == {"FOOD": 7, "GRAIN": 20}
+    # miller: 100.0 - 42.0 (20 GRAIN @ 2.1) + 3.0 (1 FOOD @ 3) = 61.0
+    assert firms["miller"].money == pytest.approx(61.0)
+    assert dict(firms["miller"].supplies) == {"FOOD": 14, "GRAIN": 20}
 
     # Conservation of money across all firms
     final_total_money = sum(
         Decimal(str(f.money)) for f in result.save_state.firms
     )
     assert final_total_money == initial_total_money
+
+    # In a subsequent market phase, workers CAN spend the 32.0 earned previously (8 FOOD @ 4)
+    phase2 = evaluate_market_phase(result.save_state, defs)
+    food_p2 = {sr.symbol: sr for sr in phase2.supply_results}["FOOD"]
+    assert food_p2.market_price == Decimal("3")
+    assert food_p2.units_transferred == 8
 
 
 def test_self_trading_firm_pools_normally() -> None:
@@ -315,7 +319,7 @@ def test_cp3_market_cli_summary_verbose_and_stdout(
     assert "POP" not in captured.out
     assert "LAB (Labor): 3 units @ 10" in captured.out
     assert "GRAIN (Grain): 20 units @ 2.1" in captured.out
-    assert "FOOD (Food): 8 units @ 3" in captured.out
+    assert "FOOD (Food): 1 units @ 3" in captured.out
     assert "I (Iron Ore): 2 units @ 15" in captured.out
     assert "SELL " not in captured.out
     assert "OFFER " not in captured.out
@@ -356,7 +360,7 @@ def test_cp3_market_cli_summary_verbose_and_stdout(
     assert "BUY OFFER farm1: 2 LAB @ 14" in captured_v.out
     assert "BUY OFFER farm2: 1 LAB @ 12" in captured_v.out
     assert "BUY OFFER miller: 2 LAB @ 10" in captured_v.out
-    assert "BUY OFFER workers: 8 FOOD @ 4" in captured_v.out
+    assert "BUY OFFER workers: 1 FOOD @ 4" in captured_v.out
     assert "SELL workers: 3 LAB @ 10" in captured_v.out
     assert "BUY farm1: 2 LAB @ 10" in captured_v.out
     assert "BUY farm2: 1 LAB @ 10" in captured_v.out

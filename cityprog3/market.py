@@ -211,6 +211,7 @@ def evaluate_market_phase(
     current_money: list[Decimal] = [
         Decimal(str(firm.money)) for firm in firms
     ]
+    earned_money: list[Decimal] = [Decimal(0) for _ in firms]
 
     supply_results: list[SupplyMarketResult] = []
 
@@ -228,7 +229,7 @@ def evaluate_market_phase(
             for order in sell_orders:
                 if order.price < market_price:
                     current_supplies[order.firm_index][symbol] -= order.count
-                    current_money[order.firm_index] += (
+                    earned_money[order.firm_index] += (
                         Decimal(order.count) * market_price
                     )
                     trades.append(
@@ -251,7 +252,7 @@ def evaluate_market_phase(
                     filled = min(order.count, remaining_to_sell)
                     if filled > 0:
                         current_supplies[order.firm_index][symbol] -= filled
-                        current_money[order.firm_index] += (
+                        earned_money[order.firm_index] += (
                             Decimal(filled) * market_price
                         )
                         trades.append(
@@ -331,7 +332,7 @@ def evaluate_market_phase(
         Firm(
             name=firm.name,
             firm_type=firm.firm_type,
-            money=float(current_money[idx]),
+            money=float(current_money[idx] + earned_money[idx]),
             supplies=MappingProxyType(
                 {
                     sym: cnt

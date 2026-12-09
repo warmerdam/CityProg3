@@ -35,6 +35,11 @@
 	"symbol": "I"
     },
     {
+	"name": "Gold Money",
+	"description": "",
+	"symbol": "GOLD"
+    },
+    {
 	"name": "Steel",
 	"description": "",
 	"symbol": "S"
@@ -53,6 +58,11 @@
 	"name": "Iron Mine",
 	"description": "",
 	"symbol": "MINE"
+    },
+    {
+	"name": "Gold Mine",
+	"description": "",
+	"symbol": "GMINE"
     },
     {
 	"name": "Forest",

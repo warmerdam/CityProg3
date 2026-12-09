@@ -23,9 +23,9 @@
 		}
 	    ],
 	    "sell-offers": [ "15LAB@10", "LAB@12" ],
-	    "buy-offers": [ "15FOOD@4", "15CP@4", "25FOOD@3", "25CP@2" ],
+	    "buy-offers": [ "15FOOD@4", "15CP@4", "25FOOD@3", "25CP@2", "1L@5"],
 	    "formulas": [
-		"regular-labor", "subsistence-labor"
+		"regular-labor", "subsistence-labor", "build-house"
 	    ]
 	},
 	{
@@ -253,6 +253,29 @@
 	    "buy-offers": [ "1LAB@12", "1LAB@10"],
 	    "formulas": [
 		"mine-iron"
+	    ]
+	},
+	{
+	    "name": "Barrick",
+	    "firm-type": "mine",
+	    "money": 12.0,
+	    "supplies": [
+		{
+		    "symbol": "GMINE",
+		    "count": 5
+		},
+		{
+		    "symbol": "M",
+		    "count": 1
+		},
+		{
+		    "symbol": "LAB",
+		    "count": 1
+		}
+	    ],
+	    "buy-offers": [ "1LAB@12", "1LAB@10"],
+	    "formulas": [
+		"mine-gold"
 	    ]
 	}
     ]

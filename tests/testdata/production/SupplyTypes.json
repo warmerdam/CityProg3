@@ -43,5 +43,15 @@
         "name": "Machinery",
         "description": "",
         "symbol": "M"
+    },
+    {
+        "name": "Gold Mine",
+        "description": "",
+        "symbol": "GMINE"
+    },
+    {
+        "name": "Gold Money",
+        "description": "",
+        "symbol": "GOLD"
     }
 ]
