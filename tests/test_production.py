@@ -530,3 +530,81 @@ def test_gold_production_converts_directly_into_firm_money() -> None:
     assert updated_state.firms_by_name["klondike"].money == pytest.approx(42.5)
     assert "GOLD" not in updated_state.firms_by_name["klondike"].supplies
     assert updated_state.firms_by_name["dry-mine"].money == pytest.approx(12.5)
+
+
+def test_formula_max_iterations_cap_in_production_phase(tmp_path: Path) -> None:
+    defs = load_definitions(PRODUCTION_TESTDATA_DIR)
+
+    # Supplies allow 5 runs of grow-grain, but '*2' caps execution at 2 runs
+    capped_farm = Firm(
+        name="capped-farm",
+        firm_type="farm",
+        money=10.0,
+        supplies=MappingProxyType({"M": 5, "LAB": 5, "LANDA": 5}),
+        formulas=("grow-grain*2",),
+    )
+    updated_farm, execs = evaluate_firm_production(capped_farm, defs)
+    assert execs == [("grow-grain", 2)]
+    assert updated_farm.formulas == ("grow-grain*2",)
+    assert dict(updated_farm.supplies) == {
+        "M": 5,
+        "LAB": 3,
+        "LANDA": 5,
+        "GRAIN": 30,
+    }
+
+    # Supplies allow only 1 run, which is below the '*5' cap
+    limited_farm = Firm(
+        name="limited-farm",
+        firm_type="farm",
+        money=10.0,
+        supplies=MappingProxyType({"M": 1, "LAB": 1, "LANDA": 5}),
+        formulas=("grow-grain*5",),
+    )
+    updated_limited, execs_limited = evaluate_firm_production(limited_farm, defs)
+    assert execs_limited == [("grow-grain", 1)]
+    assert dict(updated_limited.supplies) == {
+        "M": 1,
+        "LANDA": 5,
+        "GRAIN": 15,
+    }
+
+    # Capping the first formula leaves shared inputs (FT, LAB) for the second formula
+    shared_factory = Firm(
+        name="shared-factory",
+        firm_type="industrial",
+        money=50.0,
+        supplies=MappingProxyType({"FT": 3, "LAB": 6, "S": 2, "GRAIN": 60}),
+        formulas=("make-consumer-products*1", "mill-grain"),
+    )
+    updated_factory, execs_factory = evaluate_firm_production(shared_factory, defs)
+    assert execs_factory == [("make-consumer-products", 1), ("mill-grain", 2)]
+    assert dict(updated_factory.supplies) == {
+        "FT": 3,
+        "LAB": 1,
+        "S": 1,
+        "CP": 30,
+        "FOOD": 60,
+    }
+
+    # Save round-trip and cp3-validate.py accept '*max_iterations'
+    state = SaveState(firms=(capped_farm, shared_factory))
+    updated_state = run_production_phase(state, defs)
+    out_file = tmp_path / "capped_save.json"
+    write_save(updated_state, out_file)
+
+    reloaded = load_save(out_file, definitions=defs)
+    assert reloaded == updated_state
+    validated = subprocess.run(
+        [
+            str(VALIDATE_SCRIPT),
+            "-d",
+            str(PRODUCTION_TESTDATA_DIR),
+            "--save",
+            str(out_file),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert validated.returncode == 0, validated.stderr

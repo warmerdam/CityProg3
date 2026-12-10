@@ -9,7 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from types import MappingProxyType
 
-from .loader import save_state_to_dict, validate_save_references
+from .loader import parse_firm_formula, save_state_to_dict, validate_save_references
 from .models import Definitions, Firm, SaveState
 
 GOLD_SYMBOL = "GOLD"
@@ -77,13 +77,19 @@ def evaluate_firm_production(
         else random.Random(seed_from_save_state(SaveState(firms=(firm,))))
     )
 
-    for formula_name in firm.formulas:
-        rule = rules_by_name[formula_name]
-        iterations = min(
+    for formula_entry in firm.formulas:
+        parsed_formula = parse_firm_formula(formula_entry)
+        rule = rules_by_name[parsed_formula.name]
+        available_iterations = min(
             input_supplies.get(symbol, 0) // required
             for symbol, required in rule.formula.inputs.items()
         )
-        executions.append((formula_name, iterations))
+        iterations = (
+            min(available_iterations, parsed_formula.max_iterations)
+            if parsed_formula.max_iterations is not None
+            else available_iterations
+        )
+        executions.append((parsed_formula.name, iterations))
 
         if iterations <= 0:
             continue

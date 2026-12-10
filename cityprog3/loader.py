@@ -16,6 +16,7 @@ from typing import Any, Sequence
 from .models import (
     Definitions,
     Firm,
+    FirmFormula,
     Formula,
     Offer,
     ProductionRule,
@@ -665,6 +666,68 @@ def _validate_firm_offers(
     return tuple(offers), []
 
 
+def parse_firm_formula(formula_spec: str) -> FirmFormula:
+    """Validate and parse a firm formula entry of the form 'formulaname[*max_iterations]'.
+
+    Examples:
+        'grow-grain'   -> FirmFormula(raw='grow-grain', name='grow-grain', max_iterations=None)
+        'grow-grain*2' -> FirmFormula(raw='grow-grain*2', name='grow-grain', max_iterations=2)
+    """
+    if not isinstance(formula_spec, str):
+        raise ValidationError(
+            [f"must be a string, got {type(formula_spec).__name__}"]
+        )
+
+    if not formula_spec.strip():
+        raise ValidationError(["must be a non-empty string"])
+
+    if formula_spec != formula_spec.strip():
+        raise ValidationError(
+            [f"formula {formula_spec!r} must not have leading or trailing whitespace"]
+        )
+
+    if "*" not in formula_spec:
+        return FirmFormula(raw=formula_spec, name=formula_spec, max_iterations=None)
+
+    parts = formula_spec.split("*")
+    if len(parts) != 2:
+        raise ValidationError(
+            [
+                f"formula {formula_spec!r} must have the form "
+                f"'<formulaname>[*<max_iterations>]'"
+            ]
+        )
+
+    name, raw_limit = parts
+    if not name or name != name.strip():
+        raise ValidationError(
+            [
+                f"formula {formula_spec!r} must specify a non-empty formula name "
+                f"before '*'"
+            ]
+        )
+
+    if not (raw_limit.isascii() and raw_limit.isdigit()):
+        raise ValidationError(
+            [
+                f"formula {formula_spec!r} max_iterations {raw_limit!r} must be "
+                f"a positive integer"
+            ]
+        )
+
+    max_iterations = int(raw_limit)
+    if max_iterations <= 0:
+        raise ValidationError(
+            [f"formula {formula_spec!r} max_iterations must be a positive integer"]
+        )
+
+    return FirmFormula(
+        raw=formula_spec,
+        name=name,
+        max_iterations=max_iterations,
+    )
+
+
 def _validate_firm_formulas(
     value: Any, prefix: str
 ) -> tuple[tuple[str, ...] | None, list[str]]:
@@ -678,12 +741,13 @@ def _validate_firm_formulas(
     formulas: list[str] = []
 
     for f_index, entry in enumerate(value):
-        if not isinstance(entry, str) or not entry.strip():
-            errors.append(
-                f"{prefix}.formulas[{f_index}]: must be a non-empty string"
-            )
+        try:
+            parsed = parse_firm_formula(entry)
+        except ValidationError as exc:
+            for err in exc.errors:
+                errors.append(f"{prefix}.formulas[{f_index}]: {err}")
             continue
-        formulas.append(entry)
+        formulas.append(parsed.raw)
 
     if errors:
         return None, errors
@@ -868,7 +932,15 @@ def validate_save_references(
                     f"(not in SupplyTypes.json)"
                 )
 
-        for formula_name in firm.formulas:
+        for formula_entry in firm.formulas:
+            try:
+                parsed_formula = parse_firm_formula(formula_entry)
+            except ValidationError as exc:
+                for err in exc.errors:
+                    errors.append(f"Firm {firm.name!r}: {err}")
+                continue
+
+            formula_name = parsed_formula.name
             rule = rules_by_name.get(formula_name)
             if rule is None:
                 errors.append(

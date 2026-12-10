@@ -14,6 +14,7 @@ from pathlib import Path
 from cityprog3 import (
     Definitions,
     Firm,
+    FirmFormula,
     Offer,
     ProductionRule,
     SaveState,
@@ -26,10 +27,12 @@ from cityprog3 import (
     load_production_rules,
     load_save,
     load_supply_types,
+    parse_firm_formula,
     parse_formula,
     parse_offer,
     validate_rule_firm_types,
     validate_rule_symbols,
+    validate_save,
     validate_save_references,
 )
 
@@ -362,8 +365,76 @@ class SaveFileValidationTests(unittest.TestCase):
         self.assertIn("must be an integer, got bool", joined)
         self.assertIn("must be a non-negative integer", joined)
         self.assertIn("duplicate supply symbol 'GRAIN'", joined)
-        self.assertIn("formulas[0]: must be a non-empty string", joined)
+        self.assertIn("formulas[0]: must be a string", joined)
         self.assertIn("formulas[1]: must be a non-empty string", joined)
+
+    def test_parse_firm_formula_valid_and_invalid(self) -> None:
+        self.assertEqual(
+            parse_firm_formula("grow-grain"),
+            FirmFormula(raw="grow-grain", name="grow-grain", max_iterations=None),
+        )
+        self.assertEqual(
+            parse_firm_formula("grow-grain*2"),
+            FirmFormula(raw="grow-grain*2", name="grow-grain", max_iterations=2),
+        )
+        for bad in [
+            "",
+            "   ",
+            " grow-grain",
+            "grow-grain*",
+            "grow-grain*0",
+            "grow-grain*-2",
+            "grow-grain*1.5",
+            "grow-grain*abc",
+            "*2",
+            "grow-grain*2*3",
+            "grow-grain *2",
+            "grow-grain* 2",
+        ]:
+            with self.subTest(formula=bad):
+                with self.assertRaises(ValidationError):
+                    parse_firm_formula(bad)
+
+    def test_rejects_bad_formula_limits_fixture(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_save(INVALID_DIR / "save_bad_formula_limits.json")
+        self.assertEqual(len(ctx.exception.errors), 8)
+
+    def test_validates_formula_with_max_iterations_against_definitions(self) -> None:
+        defs = load_definitions(VALID_DIR, check_references=True)
+        valid_save = validate_save(
+            {
+                "firms": [
+                    {
+                        "name": "workers",
+                        "firm-type": "workers",
+                        "money": 10.0,
+                        "supplies": [],
+                        "formulas": ["regular-labor*2", "universal-craft*5"],
+                    }
+                ]
+            }
+        )
+        validate_save_references(valid_save, defs)
+
+        bad_save = validate_save(
+            {
+                "firms": [
+                    {
+                        "name": "farm1",
+                        "firm-type": "farm",
+                        "money": 10.0,
+                        "supplies": [],
+                        "formulas": ["unknown-rule*2", "mill-grain*1"],
+                    }
+                ]
+            }
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            validate_save_references(bad_save, defs)
+        joined = "\n".join(ctx.exception.errors)
+        self.assertIn("undefined formula 'unknown-rule'", joined)
+        self.assertIn("formula 'mill-grain' is not allowed for this firm type", joined)
 
     def test_rejects_undefined_references_and_disallowed_formula(self) -> None:
         defs = load_definitions(VALID_DIR, check_references=True)

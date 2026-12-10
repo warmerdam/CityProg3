@@ -25,9 +25,44 @@
 	"symbol": "GRAIN"
     },
     {
+	"name": "Cotton",
+	"description": "Cotton for textiles",
+	"symbol": "COTTON"
+    },
+    {
+	"name": "Beef Cattle",
+	"description": "",
+	"symbol": "COW"
+    },
+    {
+	"name": "Meat",
+	"description": "",
+	"symbol": "MEAT"
+    },
+    {
+	"name": "Food (lux)",
+	"description": "",
+	"symbol": "LFOOD"
+    },
+    {
+	"name": "Happiness Points",
+	"description": "",
+	"symbol": "HAPPY"
+    },
+    {
 	"name": "Consumer Product",
 	"description": "",
 	"symbol": "CP"
+    },
+    {
+	"name": "Textiles",
+	"description": "",
+	"symbol": "TEXTILE"
+    },
+    {
+	"name": "Furniture",
+	"description": "",
+	"symbol": "FURNITURE"
     },
     {
 	"name": "Iron Ore",
@@ -53,6 +88,16 @@
 	"name": "Land A",
 	"description": "High quality agricultural land",
 	"symbol": "LANDA"
+    },
+    {
+	"name": "Land B",
+	"description": "Medium quality agricultural land",
+	"symbol": "LANDB"
+    },
+    {
+	"name": "Land C",
+	"description": "Low quality agricultural land",
+	"symbol": "LANDC"
     },
     {
 	"name": "Iron Mine",

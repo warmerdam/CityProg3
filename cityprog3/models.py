@@ -95,6 +95,19 @@ class Offer:
 
 
 @dataclass(frozen=True)
+class FirmFormula:
+    """A parsed formula entry from a firm's formulas list in a save file.
+
+    When ``max_iterations`` is ``None``, the formula may run as many times as
+    available supplies allow.
+    """
+
+    raw: str
+    name: str
+    max_iterations: int | None = None
+
+
+@dataclass(frozen=True)
 class Firm:
     """A firm entry from a save file."""
 

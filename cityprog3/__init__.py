@@ -8,6 +8,7 @@ from .loader import (
     load_production_rules,
     load_save,
     load_supply_types,
+    parse_firm_formula,
     parse_formula,
     parse_offer,
     save_state_to_dict,
@@ -34,6 +35,7 @@ from .market import (
 from .models import (
     Definitions,
     Firm,
+    FirmFormula,
     Formula,
     Offer,
     ProductionRule,
@@ -54,6 +56,7 @@ from .production import (
 __all__ = [
     "Definitions",
     "Firm",
+    "FirmFormula",
     "FirmOrder",
     "Formula",
     "MarketPhaseResult",
@@ -77,6 +80,7 @@ __all__ = [
     "load_production_rules",
     "load_save",
     "load_supply_types",
+    "parse_firm_formula",
     "parse_formula",
     "parse_offer",
     "round_output_count",

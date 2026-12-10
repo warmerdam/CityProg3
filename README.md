@@ -39,7 +39,9 @@ following schema:
    - supplies: (list)
      - symbol: supply identifier
      - count: integer count of this supply
-   - formulas: list of formula names (must be in ProductionRules.json) to be run
+   - formulas: list of formula names (must be in ProductionRules.json) to be run,
+     optionally suffixed with `*<max_iterations>` (positive integer) to cap how many
+     times the formula may execute in a single production phase. ie. "grow-grain*2"
    - buy-offers: a list of buy offers. Each buy offer string consists of an
      optional count (omitted for no predefined limit), a supply identifier, the @ sign
      and a price being offered. ie. "5LAB@10" or "LAB@8"
@@ -53,7 +55,7 @@ Production Phase
 
 During production phase the list of formulas associated with each firm in the save
 file are applied as many times as possible given the supplies available within
-the firm.
+the firm (up to `max_iterations` if specified via `formulaname*max_iterations`).
 
 When a formula is applied, all the input supplies are consumed and all the outputs
 are added to a temporary output supplies store.  Once all forumulas have been

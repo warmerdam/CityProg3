@@ -5,9 +5,19 @@
 	"firm-types": [ "workers" ]
     },
     {
+	"name": "lux-labor",
+	"formula": "1POP + 1H + 1LFOOD + 2CP ==> 1.02POP + 1H + 1LAB + 1HAPPY",
+	"firm-types": [ "workers" ]
+    },
+    {
 	"name": "subsistence-labor",
 	"formula": "1POP ==> 0.99POP + 0.2LAB",
 	"firm-types": [ "workers" ]
+    },
+    {
+	"name": "meat-food",
+	"formula": "1MEAT + 1FOOD ==> 2LFOOD",
+	"firm-types": [ "retail" ]
     },
     {
 	"name": "grow-grain",
@@ -15,8 +25,33 @@
 	"firm-types": [ "farm" ]
     },
     {
+	"name": "grow-grain-b",
+	"formula": "1M + 1LAB + 1LANDB ==> 1M + 1LANDB + 13GRAIN",
+	"firm-types": [ "farm" ]
+    },
+    {
+	"name": "grow-cotton",
+	"formula": "1M + 1LAB + 1LANDA ==> 1M + 1LANDA + 5COTTON",
+	"firm-types": [ "farm" ]
+    },
+    {
+	"name": "raise-cows",
+	"formula": "5COW + 1LAB + 10GRAIN ==> 0.5LAB + 7COW",
+	"firm-types": [ "farm" ]
+    },
+    {
+	"name": "pasture-cows",
+	"formula": "3COW + 1LAB + 1LANDC ==> 0.8LAB + 3.5COW + 1LANDC",
+	"firm-types": [ "farm" ]
+    },
+    {
 	"name": "mill-grain",
 	"formula": "1FT + 1E + 1LAB + 30GRAIN ==> 1FT + 30FOOD",
+	"firm-types": [ "industrial" ]
+    },
+    {
+	"name": "slaughter-cows",
+	"formula": "1FT + 1E + 1LAB + 2COW ==> 1FT + 6MEAT",
 	"firm-types": [ "industrial" ]
     },
     {

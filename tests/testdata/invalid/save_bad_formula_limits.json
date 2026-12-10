@@ -1,0 +1,20 @@
+{
+    "firms": [
+        {
+            "name": "bad-formula-limits",
+            "firm-type": "farm",
+            "money": 10.0,
+            "supplies": [],
+            "formulas": [
+                "grow-grain*",
+                "grow-grain*0",
+                "grow-grain*-2",
+                "grow-grain*1.5",
+                "grow-grain*abc",
+                "*2",
+                "grow-grain*2*3",
+                "grow-grain *2"
+            ]
+        }
+    ]
+}
