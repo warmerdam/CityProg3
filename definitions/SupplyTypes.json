@@ -60,6 +60,11 @@
 	"symbol": "TEXTILE"
     },
     {
+	"name": "Housewares",
+	"description": "Housewares - a type of consumer product",
+	"symbol": "HW"
+    },
+    {
 	"name": "Furniture",
 	"description": "",
 	"symbol": "FURNITURE"

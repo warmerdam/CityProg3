@@ -138,6 +138,23 @@ class FormulaParsingTests(unittest.TestCase):
             },
         )
 
+    def test_valid_empty_output_formula(self) -> None:
+        for text in ["1LAB ==>", "1LAB ==> "]:
+            with self.subTest(formula=text):
+                formula = parse_formula(text)
+                self.assertEqual(dict(formula.inputs), {"LAB": 1})
+                self.assertEqual(dict(formula.outputs), {})
+                self.assertEqual(formula.symbols, frozenset({"LAB"}))
+
+        multi = parse_formula("1POP + 2FOOD ==>")
+        self.assertEqual(dict(multi.inputs), {"POP": 1, "FOOD": 2})
+        self.assertEqual(dict(multi.outputs), {})
+
+        for bad in ["1LAB==>", " ==>", "1LAB ==> +"]:
+            with self.subTest(bad_formula=bad):
+                with self.assertRaises(ValidationError):
+                    parse_formula(bad)
+
     def test_rejects_invalid_decimal_formulas(self) -> None:
         for bad in [
             "1.5POP ==> 1LAB",
@@ -474,6 +491,36 @@ class SaveFileValidationTests(unittest.TestCase):
             parse_offer("GRAIN@3.5"),
             Offer(raw="GRAIN@3.5", count=None, symbol="GRAIN", price=Decimal("3.5")),
         )
+        self.assertEqual(
+            parse_offer("10FOOD@5/50"),
+            Offer(
+                raw="10FOOD@5/50",
+                count=10,
+                symbol="FOOD",
+                price=Decimal("5"),
+                stock_limit=50,
+            ),
+        )
+        self.assertEqual(
+            parse_offer("FOOD@2.5/50"),
+            Offer(
+                raw="FOOD@2.5/50",
+                count=None,
+                symbol="FOOD",
+                price=Decimal("2.5"),
+                stock_limit=50,
+            ),
+        )
+        self.assertEqual(
+            parse_offer("10FOOD@5/0", allow_zero_limit=True),
+            Offer(
+                raw="10FOOD@5/0",
+                count=10,
+                symbol="FOOD",
+                price=Decimal("5"),
+                stock_limit=0,
+            ),
+        )
         for bad in [
             "",
             "   ",
@@ -490,10 +537,70 @@ class SaveFileValidationTests(unittest.TestCase):
             "5LAB@abc",
             "5LAB10",
             "5 LAB@10",
+            "10FOOD@5/",
+            "10FOOD@5/0",
+            "10FOOD@5/-5",
+            "10FOOD@5/50.5",
+            "10FOOD@5/abc",
+            "10FOOD@5/50/60",
         ]:
             with self.subTest(offer=bad):
                 with self.assertRaises(ValidationError):
                     parse_offer(bad)
+
+    def test_rejects_bad_offer_stock_limits_fixture(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_save(INVALID_DIR / "save_bad_buy_offer_max_stock.json")
+        self.assertEqual(len(ctx.exception.errors), 10)
+        joined = "\n".join(ctx.exception.errors)
+        self.assertIn("must have a positive integer max stock", joined)
+        self.assertIn("sell-offers[0]:", joined)
+        self.assertIn("sell-offers[3]:", joined)
+
+    def test_validates_buy_and_sell_offer_stock_limit_references(self) -> None:
+        defs = load_definitions(VALID_DIR, check_references=True)
+        valid_save = validate_save(
+            {
+                "firms": [
+                    {
+                        "name": "workers",
+                        "firm-type": "workers",
+                        "money": 100.0,
+                        "supplies": [{"symbol": "FOOD", "count": 45}],
+                        "buy-offers": ["10FOOD@5/50", "CP@2/100"],
+                        "sell-offers": ["10FOOD@6/20", "LAB@12/0", "FOOD@7/5"],
+                        "formulas": [],
+                    }
+                ]
+            }
+        )
+        validate_save_references(valid_save, defs)
+        workers = valid_save.firms_by_name["workers"]
+        self.assertEqual(workers.sell_offers[0].stock_limit, 20)
+        self.assertEqual(workers.sell_offers[1].stock_limit, 0)
+        self.assertEqual(workers.sell_offers[2].count, None)
+        self.assertEqual(workers.sell_offers[2].stock_limit, 5)
+
+        bad_save = validate_save(
+            {
+                "firms": [
+                    {
+                        "name": "workers",
+                        "firm-type": "workers",
+                        "money": 100.0,
+                        "supplies": [],
+                        "buy-offers": ["10IRON@5/50"],
+                        "sell-offers": ["5GOLD@10/2"],
+                        "formulas": [],
+                    }
+                ]
+            }
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            validate_save_references(bad_save, defs)
+        joined = str(ctx.exception)
+        self.assertIn("undefined supply symbol 'IRON'", joined)
+        self.assertIn("undefined supply symbol 'GOLD'", joined)
 
     def test_rejects_bad_offers_fixture(self) -> None:
         with self.assertRaises(ValidationError) as ctx:

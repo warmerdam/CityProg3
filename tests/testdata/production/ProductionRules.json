@@ -33,5 +33,10 @@
         "name": "pan-gold",
         "formula": "1LAB ==> 1.5GOLD",
         "firm-types": ["mine"]
+    },
+    {
+        "name": "consume-labor",
+        "formula": "1LAB ==>",
+        "firm-types": ["*"]
     }
 ]

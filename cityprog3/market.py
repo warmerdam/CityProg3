@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 from types import MappingProxyType
-from typing import Literal, Sequence
+from typing import Literal, Mapping, Sequence
 
 from .loader import validate_save_references
 from .models import Definitions, Firm, SaveState
@@ -79,10 +79,14 @@ def build_firm_sell_orders(
             if remaining_supply <= 0:
                 break
 
+            sellable = remaining_supply
+            if offer.stock_limit is not None:
+                sellable = max(0, remaining_supply - offer.stock_limit)
+
             order_count = (
-                remaining_supply
+                sellable
                 if offer.count is None
-                else min(offer.count, remaining_supply)
+                else min(offer.count, sellable)
             )
             if order_count > 0:
                 orders.append(
@@ -103,14 +107,22 @@ def build_firm_buy_orders(
     firms: Sequence[Firm],
     current_money: Sequence[Decimal],
     symbol: str,
+    current_supplies: Sequence[Mapping[str, int]] | None = None,
 ) -> list[FirmOrder]:
-    """Establish firm buy orders for ``symbol`` limited by each firm's money."""
+    """Establish firm buy orders for ``symbol`` limited by money and max stock."""
     orders: list[FirmOrder] = []
 
     for firm_index, firm in enumerate(firms):
         remaining_money = current_money[firm_index]
         if remaining_money <= 0:
             continue
+
+        firm_supplies = (
+            current_supplies[firm_index]
+            if current_supplies is not None
+            else firm.supplies
+        )
+        projected_stock = firm_supplies.get(symbol, 0)
 
         for offer in firm.buy_offers:
             if offer.symbol != symbol:
@@ -124,6 +136,10 @@ def build_firm_buy_orders(
                 if offer.count is None
                 else min(offer.count, max_affordable)
             )
+            if offer.stock_limit is not None:
+                stock_headroom = max(0, offer.stock_limit - projected_stock)
+                order_count = min(order_count, stock_headroom)
+
             if order_count > 0:
                 orders.append(
                     FirmOrder(
@@ -135,6 +151,7 @@ def build_firm_buy_orders(
                     )
                 )
                 remaining_money -= Decimal(order_count) * offer.price
+                projected_stock += order_count
 
     return orders
 
@@ -218,7 +235,9 @@ def evaluate_market_phase(
     for supply_type in definitions.supply_types:
         symbol = supply_type.symbol
         sell_orders = build_firm_sell_orders(firms, current_supplies, symbol)
-        buy_orders = build_firm_buy_orders(firms, current_money, symbol)
+        buy_orders = build_firm_buy_orders(
+            firms, current_money, symbol, current_supplies=current_supplies
+        )
 
         market_price, volume = find_equilibrium_price(sell_orders, buy_orders)
         trades: list[MarketTrade] = []

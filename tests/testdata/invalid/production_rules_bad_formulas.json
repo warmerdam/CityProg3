@@ -20,8 +20,8 @@
         "firm-types": ["workers"]
     },
     {
-        "name": "empty-output-side",
-        "formula": "1POP ==> ",
+        "name": "no-space-after-arrow",
+        "formula": "1POP ==>1LAB",
         "firm-types": ["workers"]
     },
     {

@@ -43,11 +43,16 @@ following schema:
      optionally suffixed with `*<max_iterations>` (positive integer) to cap how many
      times the formula may execute in a single production phase. ie. "grow-grain*2"
    - buy-offers: a list of buy offers. Each buy offer string consists of an
-     optional count (omitted for no predefined limit), a supply identifier, the @ sign
-     and a price being offered. ie. "5LAB@10" or "LAB@8"
+     optional count (omitted for no predefined limit), a supply identifier, the @ sign,
+     a price being offered, and an optional `/<max_stock>` suffix (positive integer)
+     capping the firm's target stock of that supply. ie. "5LAB@10", "LAB@8", or
+     "10FOOD@5/50" (buy up to 10 FOOD at <= 5, without exceeding 50 total FOOD)
    - sell-offers: a list of sell offers. Each sell offer string consists of an
-     optional count (omitted for no predefined limit), a supply identifier, the @ sign
-     and a price being asked. ie. "1LAB@12" or "LAB@12"
+     optional count (omitted for no predefined limit), a supply identifier, the @ sign,
+     a price being asked, and an optional `/<minimum>` suffix (non-negative integer)
+     so the firm will not sell supplies that would drop its remaining stock below
+     `<minimum>`. Form: `[count]<supply-type>@<price>[/minimum]`. ie. "1LAB@12",
+     "LAB@12", or "10FOOD@4/5" (sell up to 10 FOOD at >= 4, keeping at least 5 FOOD)
 
 
 Production Phase
@@ -120,14 +125,20 @@ algorithm.
    evaluated it is limited based on the remaining amount of the supply available
    (after excluding supplies for previous offers).  Thus a firm with 5LAB and
    sells offers of ["2LAB@15", "20LAB@10"] would end up with firm offers of
-   ["2LAB@15", "3LAB@10"] as this would use up all available LAB.
+   ["2LAB@15", "3LAB@10"] as this would use up all available LAB.  If a sell offer
+   includes a `/<minimum>` limit (e.g. "10FOOD@4/5"), the order is further limited so
+   the firm's remaining supply (after accounting for earlier sell orders) will not
+   drop below `<minimum>` (e.g. a firm with 12 FOOD would offer at most 7 FOOD).
 
  - For the same supply type, each firm is evaluated to make firm buy orders.
    The buy orders for this supply type are evaluated from first to last, and limited
    by available money available to the firm to cover the buy offer.  Thus a firm
    with 20.0 money and buy offers of ["2LAB@12", "1LAB@10"] would only make one firm
    buy offer of "1LAB@12" as the remaining money (8.0) is insufficient to cover any
-   more buys at the price of 12 or 10.
+   more buys at the price of 12 or 10.  If a buy offer includes a `/<max_stock>`
+   limit (e.g. "10FOOD@5/50"), the order is also limited so the firm's existing stock
+   plus earlier firm buy orders for that supply will not exceed `max_stock` (e.g. a
+   firm with 45 FOOD would bid for at most 5 FOOD).
 
  - Once all firms have made firm offers, a market price is determined by balancing
    all the buy and sell orders based on market equilibrium.  If there is a situation

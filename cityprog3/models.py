@@ -81,12 +81,18 @@ class Offer:
     """A parsed buy or sell offer for a firm in a save file.
 
     When ``count`` is ``None``, the offer has no predefined quantity limit.
+    When ``stock_limit`` is set:
+      - on a buy-offer, purchases are capped so the firm's stock of ``symbol``
+        will not exceed ``stock_limit`` (maximum stock);
+      - on a sell-offer, sales are capped so the firm's remaining stock of
+        ``symbol`` will not drop below ``stock_limit`` (minimum stock).
     """
 
     raw: str
     count: int | None
     symbol: str
     price: Decimal
+    stock_limit: int | None = None
 
     @property
     def is_unlimited(self) -> bool:

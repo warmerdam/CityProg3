@@ -20,6 +20,11 @@
 	"firm-types": [ "retail" ]
     },
     {
+	"name": "mixed-consumer-products",
+	"formula": "1TEXTILE + 1FURNITURE + 1HW ==> 5CP",
+	"firm-types": [ "retail" ]
+    },
+    {
 	"name": "grow-grain",
 	"formula": "1M + 1LAB + 1LANDA ==> 1M + 1LANDA + 15GRAIN",
 	"firm-types": [ "farm" ]
@@ -90,7 +95,7 @@
 	"firm-types": [ "*" ]
     },
     {
-	"name": "build-lumber-mill",
+	"name": "build-lumbermill",
 	"formula": "3LAB + 2L + 1S ==> 1LM",
 	"firm-types": [ "*" ]
     },
@@ -118,5 +123,25 @@
 	"name": "make-consumer-products",
 	"formula": "1FT + 1E + 1L + 1S + 3LAB ==> 1FT + 30CP",
 	"firm-types": [ "industrial" ]
+    },
+    {
+	"name": "make-housewares",
+	"formula": "1FT + 1E + 1L + 1S + 3LAB ==> 1FT + 30HW",
+	"firm-types": [ "industrial" ]
+    },
+    {
+	"name": "make-furniture",
+	"formula": "1FT + 1E + 2L + 2LAB ==> 1FT + 11FURNITURE",
+	"firm-types": [ "industrial" ]
+    },
+    {
+	"name": "make-textiles",
+	"formula": "1FT + 1E + 1LAB + 5COTTON ==> 1FT + 10TEXTILE",
+	"firm-types": [ "industrial" ]
+    },
+    {
+	"name": "gov-staff",
+	"formula": "1LAB ==> ",
+	"firm-types": [ "government" ]
     }
 ]

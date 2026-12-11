@@ -31,7 +31,7 @@ FORMULA_OUTPUT_TERM_PATTERN = re.compile(
     r"^(\d+(?:\.\d+)?|\.\d+)([A-Za-z][A-Za-z0-9_]*)$"
 )
 OFFER_PATTERN = re.compile(
-    r"^(\d*)([A-Za-z][A-Za-z0-9_]*)@(\d+(?:\.\d+)?|\.\d+)$"
+    r"^(\d*)([A-Za-z][A-Za-z0-9_]*)@(\d+(?:\.\d+)?|\.\d+)(?:/(\d+))?$"
 )
 FORMULA_SEPARATOR = " ==> "
 
@@ -73,12 +73,15 @@ def _parse_formula_side(
     side_label: str,
     *,
     allow_decimal: bool = False,
+    allow_empty: bool = False,
 ) -> tuple[dict[str, Any], list[str]]:
     """Parse one side (inputs or outputs) of a production formula."""
     errors: list[str] = []
     counts: dict[str, Any] = {}
 
     if not side_text.strip():
+        if allow_empty:
+            return counts, errors
         errors.append(f"{side_label} side of formula must not be empty")
         return counts, errors
 
@@ -129,9 +132,9 @@ def parse_formula(formula_text: str) -> Formula:
     """Validate and parse a production formula string into a Formula object.
 
     Expected format from README.md:
-        "<int_count><symbol> [+ ...] ==> <count><symbol> [+ ...]"
-    Input counts must be positive integers; output counts may be positive
-    integers or positive decimal numbers.
+        "<int_count><symbol> [+ ...] ==> [<count><symbol> [+ ...]]"
+    Input counts must be positive integers; output side may be empty (e.g.
+    "1LAB ==>") or contain positive integer or positive decimal counts.
     """
     if not isinstance(formula_text, str):
         raise ValidationError([f"formula must be a string, got {type(formula_text).__name__}"])
@@ -139,14 +142,26 @@ def parse_formula(formula_text: str) -> Formula:
     if not formula_text.strip():
         raise ValidationError(["formula must be a non-empty string"])
 
-    parts = formula_text.split(FORMULA_SEPARATOR)
-    if len(parts) != 2:
+    if formula_text.count("==>") != 1:
         raise ValidationError(
-            [f"formula must contain {FORMULA_SEPARATOR!r} exactly once: {formula_text!r}"]
+            [f"formula must contain '==>' exactly once: {formula_text!r}"]
         )
 
-    inputs, input_errors = _parse_formula_side(parts[0], "input", allow_decimal=False)
-    outputs, output_errors = _parse_formula_side(parts[1], "output", allow_decimal=True)
+    left, right = formula_text.split("==>")
+    if not left.endswith(" ") or (right.strip() and not right.startswith(" ")):
+        raise ValidationError(
+            [
+                f"formula must use {FORMULA_SEPARATOR!r} (or ' ==>' with empty outputs): "
+                f"{formula_text!r}"
+            ]
+        )
+
+    inputs, input_errors = _parse_formula_side(
+        left, "input", allow_decimal=False, allow_empty=False
+    )
+    outputs, output_errors = _parse_formula_side(
+        right, "output", allow_decimal=True, allow_empty=True
+    )
     errors = input_errors + output_errors
     if errors:
         raise ValidationError(errors)
@@ -596,14 +611,16 @@ def _validate_firm_supplies(
     return MappingProxyType(supplies), []
 
 
-def parse_offer(offer_text: str) -> Offer:
+def parse_offer(offer_text: str, *, allow_zero_limit: bool = False) -> Offer:
     """Validate and parse a buy-offer or sell-offer string into an Offer object.
 
     Expected format from README.md:
-        "[<count>]<symbol>@<price>" (e.g. "5LAB@10", "LAB@12", "30GRAIN@2.1")
+        "[<count>]<symbol>@<price>[/<stock_limit>]"
+        (e.g. "5LAB@10", "LAB@12", "30GRAIN@2.1", "10FOOD@5/50", "10FOOD@4/5")
     where optional count (when provided) is a positive integer (omitted means
-    no predefined limit), symbol is a supply identifier, and price is a
-    positive decimal number.
+    no predefined limit), symbol is a supply identifier, price is a positive
+    decimal number, and optional stock_limit is a stock boundary (maximum
+    target stock on buy-offers, minimum remaining stock on sell-offers).
     """
     if not isinstance(offer_text, str):
         raise ValidationError(
@@ -617,9 +634,11 @@ def parse_offer(offer_text: str) -> Offer:
     if not match:
         raise ValidationError(
             [
-                f"offer {offer_text!r} must have the form '[<count>]<symbol>@<price>' "
-                f"with an optional positive integer count, supply symbol, and positive "
-                f"decimal price (e.g. '5LAB@10', 'LAB@12', '30GRAIN@2.1')"
+                f"offer {offer_text!r} must have the form "
+                f"'[<count>]<symbol>@<price>[/<limit>]' "
+                f"with an optional positive integer count, supply symbol, positive "
+                f"decimal price, and optional integer stock limit "
+                f"(e.g. '5LAB@10', 'LAB@12', '10FOOD@5/50')"
             ]
         )
 
@@ -627,6 +646,8 @@ def parse_offer(offer_text: str) -> Offer:
     count = int(raw_count) if raw_count else None
     symbol = match.group(2)
     price = Decimal(match.group(3))
+    raw_limit = match.group(4)
+    stock_limit = int(raw_limit) if raw_limit is not None else None
 
     errors: list[str] = []
     if count is not None and count <= 0:
@@ -635,10 +656,26 @@ def parse_offer(offer_text: str) -> Offer:
         errors.append(
             f"offer {offer_text!r} must have a positive decimal price"
         )
+    if stock_limit is not None:
+        if allow_zero_limit:
+            if stock_limit < 0:
+                errors.append(
+                    f"offer {offer_text!r} must have a non-negative integer minimum stock"
+                )
+        elif stock_limit <= 0:
+            errors.append(
+                f"offer {offer_text!r} must have a positive integer max stock"
+            )
     if errors:
         raise ValidationError(errors)
 
-    return Offer(raw=offer_text, count=count, symbol=symbol, price=price)
+    return Offer(
+        raw=offer_text,
+        count=count,
+        symbol=symbol,
+        price=price,
+        stock_limit=stock_limit,
+    )
 
 
 def _validate_firm_offers(
@@ -650,12 +687,13 @@ def _validate_firm_offers(
             f"{prefix}.{field_name}: must be a list, got {type(value).__name__}"
         ]
 
+    allow_zero_limit = field_name == "sell-offers"
     errors: list[str] = []
     offers: list[Offer] = []
 
     for o_index, entry in enumerate(value):
         try:
-            offers.append(parse_offer(entry))
+            offers.append(parse_offer(entry, allow_zero_limit=allow_zero_limit))
         except ValidationError as exc:
             for err in exc.errors:
                 errors.append(f"{prefix}.{field_name}[{o_index}]: {err}")

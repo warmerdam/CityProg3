@@ -386,3 +386,214 @@ def test_cp3_market_cli_summary_verbose_and_stdout(
     defs = load_definitions(MARKET_TESTDATA_DIR)
     validate_save_references(parsed, defs)
     assert "SELL workers: 3 LAB @ 10" in completed.stderr
+
+
+def test_buy_offer_max_stock_limits_firm_orders_and_market_trades(
+    tmp_path: Path,
+) -> None:
+    # Prompt example: 45 FOOD with "10FOOD@5/50" -> bid capped at 5 FOOD
+    buyer_45 = Firm(
+        name="buyer45",
+        firm_type="workers",
+        money=100.0,
+        supplies=MappingProxyType({"FOOD": 45}),
+        formulas=(),
+        buy_offers=(parse_offer("10FOOD@5/50"),),
+    )
+    assert build_firm_buy_orders([buyer_45], [Decimal("100.0")], "FOOD") == [
+        FirmOrder(0, "buyer45", "FOOD", 5, Decimal("5")),
+    ]
+
+    # Already at or above max stock -> no buy order emitted
+    buyer_50 = Firm(
+        name="buyer50",
+        firm_type="workers",
+        money=100.0,
+        supplies=MappingProxyType({"FOOD": 50}),
+        formulas=(),
+        buy_offers=(parse_offer("10FOOD@5/50"),),
+    )
+    assert build_firm_buy_orders([buyer_50], [Decimal("100.0")], "FOOD") == []
+
+    # Unlimited count with max stock ("FOOD@5/50") -> caps at headroom (5)
+    buyer_unlim = Firm(
+        name="buyer_unlim",
+        firm_type="workers",
+        money=100.0,
+        supplies=MappingProxyType({"FOOD": 45}),
+        formulas=(),
+        buy_offers=(parse_offer("FOOD@5/50"),),
+    )
+    assert build_firm_buy_orders([buyer_unlim], [Decimal("100.0")], "FOOD") == [
+        FirmOrder(0, "buyer_unlim", "FOOD", 5, Decimal("5")),
+    ]
+
+    # Money cap tighter than max_stock headroom: 12 money // 5 = 2 < 5 headroom
+    assert build_firm_buy_orders([buyer_45], [Decimal("12.0")], "FOOD") == [
+        FirmOrder(0, "buyer45", "FOOD", 2, Decimal("5")),
+    ]
+
+    # Multiple buy offers track projected stock across offers:
+    # 40 FOOD + ["10FOOD@5/50", "10FOOD@4/50", "20FOOD@3/60"]
+    # -> 10@5 (projected 50), 0@4 (at 50 cap), 10@3 (projected 60)
+    tiered_buyer = Firm(
+        name="tiered",
+        firm_type="workers",
+        money=1000.0,
+        supplies=MappingProxyType({"FOOD": 40}),
+        formulas=(),
+        buy_offers=(
+            parse_offer("10FOOD@5/50"),
+            parse_offer("10FOOD@4/50"),
+            parse_offer("20FOOD@3/60"),
+        ),
+    )
+    assert build_firm_buy_orders([tiered_buyer], [Decimal("1000.0")], "FOOD") == [
+        FirmOrder(0, "tiered", "FOOD", 10, Decimal("5")),
+        FirmOrder(0, "tiered", "FOOD", 10, Decimal("3")),
+    ]
+
+    # End-to-end market phase + save round-trip + cp3-validate.py
+    defs = load_definitions(MARKET_TESTDATA_DIR)
+    seller = Firm(
+        name="miller",
+        firm_type="industrial",
+        money=0.0,
+        supplies=MappingProxyType({"FOOD": 20}),
+        formulas=(),
+        sell_offers=(parse_offer("20FOOD@4"),),
+    )
+    result = evaluate_market_phase(SaveState(firms=(buyer_45, seller)), defs)
+    food_res = {sr.symbol: sr for sr in result.supply_results}["FOOD"]
+    assert food_res.market_price == Decimal("4")
+    assert food_res.units_transferred == 5
+    assert dict(result.save_state.firms_by_name["buyer45"].supplies) == {"FOOD": 50}
+    assert result.save_state.firms_by_name["buyer45"].money == pytest.approx(80.0)
+    assert dict(result.save_state.firms_by_name["miller"].supplies) == {"FOOD": 15}
+    assert result.save_state.firms_by_name["miller"].money == pytest.approx(20.0)
+
+    out_path = tmp_path / "max_stock_save.json"
+    from cityprog3 import write_save
+
+    write_save(result.save_state, out_path)
+    assert load_save(out_path, definitions=defs) == result.save_state
+    validated = subprocess.run(
+        [
+            str(VALIDATE_SCRIPT),
+            "-d",
+            str(MARKET_TESTDATA_DIR),
+            "--save",
+            str(out_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert validated.returncode == 0, validated.stderr
+
+
+def test_sell_offer_minimum_stock_limits_firm_orders_and_market_trades(
+    tmp_path: Path,
+) -> None:
+    # 12 FOOD with "10FOOD@4/5" -> can sell at most 7 (keeps at least 5)
+    seller_12 = Firm(
+        name="seller12",
+        firm_type="industrial",
+        money=0.0,
+        supplies=MappingProxyType({"FOOD": 12}),
+        formulas=(),
+        sell_offers=(parse_offer("10FOOD@4/5"),),
+    )
+    assert build_firm_sell_orders([seller_12], [{"FOOD": 12}], "FOOD") == [
+        FirmOrder(0, "seller12", "FOOD", 7, Decimal("4")),
+    ]
+
+    # Stock already at or below minimum -> no sell order emitted
+    seller_5 = Firm(
+        name="seller5",
+        firm_type="industrial",
+        money=0.0,
+        supplies=MappingProxyType({"FOOD": 5}),
+        formulas=(),
+        sell_offers=(parse_offer("10FOOD@4/5"),),
+    )
+    assert build_firm_sell_orders([seller_5], [{"FOOD": 5}], "FOOD") == []
+    assert build_firm_sell_orders([seller_5], [{"FOOD": 3}], "FOOD") == []
+
+    # Unlimited count with minimum ("FOOD@4/5") -> sells all excess above 5
+    seller_unlim = Firm(
+        name="seller_unlim",
+        firm_type="industrial",
+        money=0.0,
+        supplies=MappingProxyType({"FOOD": 12}),
+        formulas=(),
+        sell_offers=(parse_offer("FOOD@4/5"),),
+    )
+    assert build_firm_sell_orders([seller_unlim], [{"FOOD": 12}], "FOOD") == [
+        FirmOrder(0, "seller_unlim", "FOOD", 7, Decimal("4")),
+    ]
+
+    # Tiered sell offers with decreasing minimums:
+    # 30 FOOD + ["10FOOD@3/20", "15FOOD@4/10", "FOOD@6/5"]
+    # -> 10@3 (rem 20), 10@4 (rem 10), 5@6 (rem 5, never drops below 5)
+    tiered_seller = Firm(
+        name="tiered",
+        firm_type="industrial",
+        money=0.0,
+        supplies=MappingProxyType({"FOOD": 30}),
+        formulas=(),
+        sell_offers=(
+            parse_offer("10FOOD@3/20"),
+            parse_offer("15FOOD@4/10"),
+            parse_offer("FOOD@6/5"),
+        ),
+    )
+    assert build_firm_sell_orders([tiered_seller], [{"FOOD": 30}], "FOOD") == [
+        FirmOrder(0, "tiered", "FOOD", 10, Decimal("3")),
+        FirmOrder(0, "tiered", "FOOD", 10, Decimal("4")),
+        FirmOrder(0, "tiered", "FOOD", 5, Decimal("6")),
+    ]
+    # If stock starts at 15, first offer (/20) is skipped but later lower minimums still fire
+    assert build_firm_sell_orders([tiered_seller], [{"FOOD": 15}], "FOOD") == [
+        FirmOrder(0, "tiered", "FOOD", 5, Decimal("4")),
+        FirmOrder(0, "tiered", "FOOD", 5, Decimal("6")),
+    ]
+
+    # End-to-end market phase + save round-trip + cp3-validate.py
+    defs = load_definitions(MARKET_TESTDATA_DIR)
+    buyer = Firm(
+        name="workers",
+        firm_type="workers",
+        money=100.0,
+        supplies=MappingProxyType({}),
+        formulas=(),
+        buy_offers=(parse_offer("20FOOD@5"),),
+    )
+    result = evaluate_market_phase(SaveState(firms=(seller_12, buyer)), defs)
+    food_res = {sr.symbol: sr for sr in result.supply_results}["FOOD"]
+    # Excess demand (20@5 vs 7@4) clears at buyer price 5 for 7 units
+    assert food_res.market_price == Decimal("5")
+    assert food_res.units_transferred == 7
+    assert dict(result.save_state.firms_by_name["seller12"].supplies) == {"FOOD": 5}
+    assert result.save_state.firms_by_name["seller12"].money == pytest.approx(35.0)
+    assert dict(result.save_state.firms_by_name["workers"].supplies) == {"FOOD": 7}
+    assert result.save_state.firms_by_name["workers"].money == pytest.approx(65.0)
+
+    out_path = tmp_path / "min_stock_save.json"
+    from cityprog3 import write_save
+
+    write_save(result.save_state, out_path)
+    assert load_save(out_path, definitions=defs) == result.save_state
+    validated = subprocess.run(
+        [
+            str(VALIDATE_SCRIPT),
+            "-d",
+            str(MARKET_TESTDATA_DIR),
+            "--save",
+            str(out_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert validated.returncode == 0, validated.stderr

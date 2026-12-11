@@ -608,3 +608,17 @@ def test_formula_max_iterations_cap_in_production_phase(tmp_path: Path) -> None:
         check=False,
     )
     assert validated.returncode == 0, validated.stderr
+
+
+def test_empty_output_formula_consumes_inputs_cleanly() -> None:
+    defs = load_definitions(PRODUCTION_TESTDATA_DIR)
+    firm = Firm(
+        name="consumer",
+        firm_type="farm",
+        money=10.0,
+        supplies=MappingProxyType({"LAB": 4, "LANDA": 2}),
+        formulas=("consume-labor*3",),
+    )
+    updated, execs = evaluate_firm_production(firm, defs)
+    assert execs == [("consume-labor", 3)]
+    assert dict(updated.supplies) == {"LAB": 1, "LANDA": 2}

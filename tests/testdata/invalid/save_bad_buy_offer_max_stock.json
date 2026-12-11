@@ -1,0 +1,25 @@
+{
+    "firms": [
+        {
+            "name": "bad-stock-limit-offers",
+            "firm-type": "workers",
+            "money": 100.0,
+            "supplies": [],
+            "buy-offers": [
+                "10FOOD@5/",
+                "10FOOD@5/0",
+                "10FOOD@5/-5",
+                "10FOOD@5/50.5",
+                "10FOOD@5/abc",
+                "10FOOD@5/50/60"
+            ],
+            "sell-offers": [
+                "10FOOD@5/",
+                "10FOOD@5/-5",
+                "10FOOD@5/5.5",
+                "10FOOD@5/abc"
+            ],
+            "formulas": []
+        }
+    ]
+}
