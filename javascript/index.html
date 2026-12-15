@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CityProg3 — Save &amp; Definitions Inspector</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-group">
+          <button type="button" id="brand-home" class="brand-btn" title="Go to Firm List">
+            <span class="brand-mark" aria-hidden="true">CP3</span>
+            <span class="brand-text">
+              <span class="brand-title">CityProg3</span>
+              <span class="brand-subtitle">Save &amp; Definitions Inspector</span>
+            </span>
+          </button>
+          <div id="loaded-save-badge" class="save-badge save-badge--empty">
+            No save loaded
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div id="server-quick-load" class="quick-load hidden">
+            <label for="quick-save-select" class="sr-only">Quick load save file</label>
+            <select id="quick-save-select" class="select-control" title="Load a save file from the project saves directory">
+              <option value="">Quick load save…</option>
+            </select>
+          </div>
+
+          <button type="button" id="btn-open-save" class="btn btn-primary">
+            Open Save…
+          </button>
+          <button type="button" id="btn-open-defs" class="btn btn-secondary">
+            Load Definitions…
+          </button>
+          <button type="button" id="btn-validation" class="btn btn-status" aria-expanded="false">
+            Status
+          </button>
+
+          <input type="file" id="input-save-file" accept=".json,application/json" class="hidden">
+          <input type="file" id="input-defs-files" accept=".json,application/json" multiple class="hidden">
+        </div>
+      </div>
+
+      <nav class="nav-bar" aria-label="Main views">
+        <div class="nav-bar-inner" id="main-nav"></div>
+      </nav>
+    </header>
+
+    <section id="validation-panel" class="validation-drawer hidden" aria-label="Loaded files and validation status"></section>
+
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+    <main id="main-content" class="main-content"></main>
+
+    <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+      <div class="drop-overlay-card">
+        <div class="drop-overlay-icon" aria-hidden="true">&#128194;</div>
+        <h2>Drop JSON File(s) to Inspect</h2>
+        <p>
+          Drop a CityProg3 save file (<code>*.json</code>) and/or definition files
+          (<code>SupplyTypes.json</code>, <code>ProductionRules.json</code>, <code>firm-types.json</code>).
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/parsers.js"></script>
+  <script src="js/analyzer.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
