@@ -3,56 +3,18 @@ CityProg3
 
 CityProg3 is a simple economic simulation engine.
 
-Definition Files
-----------------
+Data Files and Schemas
+----------------------
 
-definitions/ProductionRules.json
- - list of production formula definitions.
- - formula fields:
-   - name: formula name used as an identifier in other locations
-   - formula: a text representation of a formula defining a set of input supplies, and counts
-     required to run a formulate followed by " ==> " followed by the output supplies and counts
-     of the formula.
-   - firm-types: a list of firm types allowed to use this formula or "*" for all firm types.
+CityProg3 stores simulation definitions under `definitions/` and simulation state
+in save files under `saves/`.  The JSON Schema files in `schemas/` are the definitive
+specification for all JSON file formats, field semantics, syntax patterns, and
+constraints:
 
-definitions/SupplyTypes.json
- - list of supply type definitions.
- - supply fields:
-   - name: supply type name, use for users
-   - description: longer optional descriptive text explaining a supply.
-   - symbol: the identifier for the supply type used in production formulas.
-
-definitions/firm-types.json
- - list of legal firm type identifiers
-
-Save Files
-----------
-
-Save files normally live in the "saves" directory, and they are json files
-holding the current state for a single simulation instance.  They have the
-following schema:
-
- - firms: list
-   - name: firm name
-   - firm-type: firm type, must be listed in definitions/firm-types.json
-   - money: floating point money of the firm.
-   - supplies: (list)
-     - symbol: supply identifier
-     - count: integer count of this supply
-   - formulas: list of formula names (must be in ProductionRules.json) to be run,
-     optionally suffixed with `*<max_iterations>` (positive integer) to cap how many
-     times the formula may execute in a single production phase. ie. "grow-grain*2"
-   - buy-offers: a list of buy offers. Each buy offer string consists of an
-     optional count (omitted for no predefined limit), a supply identifier, the @ sign,
-     a price being offered, and an optional `/<max_stock>` suffix (positive integer)
-     capping the firm's target stock of that supply. ie. "5LAB@10", "LAB@8", or
-     "10FOOD@5/50" (buy up to 10 FOOD at <= 5, without exceeding 50 total FOOD)
-   - sell-offers: a list of sell offers. Each sell offer string consists of an
-     optional count (omitted for no predefined limit), a supply identifier, the @ sign,
-     a price being asked, and an optional `/<minimum>` suffix (non-negative integer)
-     so the firm will not sell supplies that would drop its remaining stock below
-     `<minimum>`. Form: `[count]<supply-type>@<price>[/minimum]`. ie. "1LAB@12",
-     "LAB@12", or "10FOOD@4/5" (sell up to 10 FOOD at >= 4, keeping at least 5 FOOD)
+ - `definitions/ProductionRules.json` — production formula definitions (`schemas/production-rules.schema.json`)
+ - `definitions/SupplyTypes.json` — supply type catalog (`schemas/supply-types.schema.json`)
+ - `definitions/firm-types.json` — legal firm type identifiers (`schemas/firm-types.schema.json`)
+ - `saves/*.json` — simulation instance save files (`schemas/save.schema.json`)
 
 
 Production Phase
@@ -180,8 +142,8 @@ Validating Definitions and Save Files
 
 Use the `scripts/cp3-validate.py` CLI script from the repository root to validate
 `SupplyTypes.json`, `firm-types.json`, and `ProductionRules.json` against the schemas
-above and verify that all supply symbols and firm types (other than `"*"`) referenced
-in production rules are defined:
+in `schemas/` and verify that all supply symbols and firm types (other than `"*"`)
+referenced in production rules are defined:
 
 ```bash
 ./scripts/cp3-validate.py

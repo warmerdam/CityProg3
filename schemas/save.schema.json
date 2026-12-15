@@ -1,0 +1,285 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://cityprog3.local/schemas/save.schema.json",
+    "title": "CityProg3 Save File",
+    "description": "Complete serialized state of a single CityProg3 economic simulation instance. A save file contains the ordered list of all firms participating in the economy, including each firm's cash balance, current inventory of supplies, production formulas to evaluate during the Production Phase, and standing buy/sell offers evaluated during the Market Phase. Firm order in the `firms` array is semantically significant: when orders at the clearing market price are only partially fulfilled during the Market Phase, ties are broken in the order firms appear in this file. Cross-file integrity constraints (checked against `definitions/SupplyTypes.json`, `definitions/firm-types.json`, and `definitions/ProductionRules.json`) require that every referenced firm type, supply symbol, and production rule name be defined and compatible.",
+    "type": "object",
+    "required": [
+        "firms"
+    ],
+    "additionalProperties": false,
+    "properties": {
+        "firms": {
+            "title": "Firms",
+            "description": "Ordered list of all firms in the simulation. Each firm must have a unique `name` within this array. The array order determines priority when partially fulfilling buy or sell orders at the clearing market price during the Market Phase. An empty array is syntactically valid and represents a simulation with no firms.",
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/Firm"
+            }
+    },
+    "$defs": {
+        "Firm": {
+            "title": "Firm",
+            "description": "A single economic actor (such as a worker pool, farm, mine, factory, or utility) holding money and supplies, executing production rules during the Production Phase, and posting optional buy and sell offers during the Market Phase. All five core fields (`name`, `firm-type`, `money`, `supplies`, `formulas`) are required; `buy-offers` and `sell-offers` are optional and default to empty lists when omitted.",
+            "type": "object",
+            "required": [
+                "name",
+                "firm-type",
+                "money",
+                "supplies",
+                "formulas"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "title": "Firm Name",
+                    "description": "Human-readable unique identifier for the firm within the save file. Must contain at least one non-whitespace character and must not duplicate the `name` of any other firm in the `firms` array.",
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^.*\\S.*$",
+                    "examples": [
+                        "workers",
+                        "farm1",
+                        "Westons",
+                        "Ontario Hydro",
+                        "Gizmo Inc"
+                    ]
+                },
+                "firm-type": {
+                    "title": "Firm Type",
+                    "description": "Classification identifier controlling which production rules from `definitions/ProductionRules.json` this firm is allowed to execute. Must be a non-empty string with no leading or trailing whitespace, must match an entry listed in `definitions/firm-types.json`, and must not be the wildcard `\"*\"` (which is only permitted on production rules to mean all firm types).",
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^(?!\\*$)(?:\\S|\\S.*\\S)$",
+                    "examples": [
+                        "workers",
+                        "farm",
+                        "mine",
+                        "forestry",
+                        "industrial",
+                        "power"
+                    ]
+                },
+                "money": {
+                    "title": "Firm Money",
+                    "description": "Current cash balance of the firm as a finite floating-point number (JSON integer literals are also accepted and converted to floating point). During the Market Phase, a firm's buy orders are limited by its available `money` at the start of the phase (minus purchases already completed earlier in the same phase); money earned from sales is held aside and credited at the end of the Market Phase. During the Production Phase, any produced `GOLD` supply is converted directly into `money` at 1 GOLD = 1.0 money.",
+                    "type": "number",
+                    "examples": [
+                        0.0,
+                        12.0,
+                        25.0,
+                        100.4,
+                        1000.0
+                    ]
+                },
+                "supplies": {
+                    "title": "Firm Supplies",
+                    "description": "Current inventory of supplies held by the firm. Each supply symbol may appear at most once in this array (duplicate symbols within the same firm are invalid). Entries with count `0` are permitted on load, though production and market phase serialization omits supplies whose balance reaches `0`. May be empty if the firm holds no supplies.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/SupplyEntry"
+                    },
+                    "examples": [
+                        [
+                            {
+                                "symbol": "LANDA",
+                                "count": 3
+                            },
+                            {
+                                "symbol": "M",
+                                "count": 1
+                            },
+                            {
+                                "symbol": "LAB",
+                                "count": 1
+                            }
+                        ],
+                        []
+                    ]
+                },
+                "formulas": {
+                    "title": "Firm Formulas",
+                    "description": "Ordered list of production formulas the firm attempts to execute during the Production Phase. Formulas are evaluated strictly in list order: earlier formulas consume shared input supplies before later formulas run, and outputs are placed in a temporary store until all formulas for the firm finish (so outputs cannot be reused within the same Production Phase). Each entry names a rule defined in `definitions/ProductionRules.json` that is permitted for the firm's `firm-type`, with an optional `*<max_iterations>` suffix to cap execution count. May be empty if the firm performs no production.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/FirmFormula"
+                    },
+                    "examples": [
+                        [
+                            "regular-labor",
+                            "subsistence-labor",
+                            "build-house*2"
+                        ],
+                        [
+                            "grow-grain"
+                        ],
+                        []
+                    ]
+                },
+                "buy-offers": {
+                    "title": "Buy Offers",
+                    "description": "Optional ordered list of standing buy offers evaluated during the Market Phase. When evaluating a supply type, the firm's buy offers for that symbol are processed from first to last, limited by remaining spendable `money` and any optional `/<max_stock>` cap (accounting for current stock plus earlier buy orders for that supply). Each offer's supply symbol must exist in `definitions/SupplyTypes.json`. Defaults to an empty list when omitted.",
+                    "type": "array",
+                    "default": [],
+                    "items": {
+                        "$ref": "#/$defs/BuyOffer"
+                    },
+                    "examples": [
+                        [
+                            "15FOOD@4",
+                            "25FOOD@3/100",
+                            "1LAB@12",
+                            "30GRAIN@2.1",
+                            "CP@2/50"
+                        ],
+                        []
+                    ]
+                },
+                "sell-offers": {
+                    "title": "Sell Offers",
+                    "description": "Optional ordered list of standing sell offers evaluated during the Market Phase. When evaluating a supply type, the firm's sell offers for that symbol are processed from first to last, limited by remaining available stock (after reserving units for earlier sell offers) and any optional `/<minimum>` stock floor so remaining stock does not drop below `<minimum>`. Each offer's supply symbol must exist in `definitions/SupplyTypes.json`. Defaults to an empty list when omitted.",
+                    "type": "array",
+                    "default": [],
+                    "items": {
+                        "$ref": "#/$defs/SellOffer"
+                    },
+                    "examples": [
+                        [
+                            "15LAB@10",
+                            "LAB@12",
+                            "10FOOD@4/5",
+                            "25E@1.2"
+                        ],
+                        []
+                    ]
+                }
+            },
+            "examples": [
+                {
+                    "name": "Westons",
+                    "firm-type": "industrial",
+                    "money": 100.0,
+                    "supplies": [
+                        {
+                            "symbol": "FT",
+                            "count": 1
+                        },
+                        {
+                            "symbol": "GRAIN",
+                            "count": 30
+                        },
+                        {
+                            "symbol": "LAB",
+                            "count": 1
+                        },
+                        {
+                            "symbol": "E",
+                            "count": 1
+                        }
+                    ],
+                    "sell-offers": [
+                        "10FOOD@4",
+                        "20FOOD@3/5"
+                    ],
+                    "buy-offers": [
+                        "1LAB@12",
+                        "30GRAIN@2.1/60",
+                        "1E@2"
+                    ],
+                    "formulas": [
+                        "mill-grain"
+                    ]
+                }
+            ]
+        },
+        "SupplyEntry": {
+            "title": "Supply Inventory Entry",
+            "description": "Quantity of a single supply type held in a firm's inventory. The `symbol` must be unique within the owning firm's `supplies` array and must be defined in `definitions/SupplyTypes.json`.",
+            "type": "object",
+            "required": [
+                "symbol",
+                "count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "symbol": {
+                    "title": "Supply Symbol",
+                    "description": "Identifier for the supply type, starting with an ASCII letter followed by ASCII letters, digits, or underscores. Must match the `symbol` field of an entry in `definitions/SupplyTypes.json`.",
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                    "examples": [
+                        "POP",
+                        "LAB",
+                        "FOOD",
+                        "GRAIN",
+                        "CUT_FOREST",
+                        "E"
+                    ]
+                },
+                "count": {
+                    "title": "Supply Count",
+                    "description": "Whole-number quantity of this supply currently held by the firm. Must be a non-negative integer (booleans and fractional numbers are not permitted).",
+                    "type": "integer",
+                    "minimum": 0,
+                    "examples": [
+                        0,
+                        1,
+                        25,
+                        100
+                    ]
+                }
+            },
+            "examples": [
+                {
+                    "symbol": "POP",
+                    "count": 25
+                },
+                {
+                    "symbol": "GRAIN",
+                    "count": 30
+                }
+            ]
+        },
+        "FirmFormula": {
+            "title": "Firm Formula Specification",
+            "description": "Reference to a production rule to execute during the Production Phase, using the syntax `<formulaname>[*<max_iterations>]`. The `<formulaname>` part must match the `name` of a rule in `definitions/ProductionRules.json` whose `firm-types` permits this firm's `firm-type` (either explicitly or via `\"*\"`). If the optional `*<max_iterations>` suffix is present, `<max_iterations>` must be a positive integer (>= 1) capping the number of times the rule can execute for this firm in one Production Phase; if omitted, the rule runs as many integer times as available input supplies allow. No leading, trailing, or `*`-adjacent whitespace is allowed.",
+            "type": "string",
+            "pattern": "^[^*\\s](?:[^*]*[^*\\s])?(?:\\*0*[1-9][0-9]*)?$",
+            "examples": [
+                "regular-labor",
+                "grow-grain",
+                "grow-grain*2",
+                "make-consumer-products*1",
+                "build-house*3"
+            ]
+        },
+        "BuyOffer": {
+            "title": "Buy Offer",
+            "description": "Compact string specification of a firm's willingness to purchase a supply during the Market Phase, using the syntax `[<count>]<symbol>@<price>[/<max_stock>]` with no internal or surrounding whitespace. Components: (1) optional `<count>`, a positive integer (>= 1) limiting how many units this offer will bid for (omitted means unlimited, constrained only by available money and any `<max_stock>`); (2) `<symbol>`, a supply identifier defined in `definitions/SupplyTypes.json`; (3) literal `@`; (4) `<price>`, a strictly positive decimal number (> 0) specifying the maximum unit price the firm will pay; (5) optional `/<max_stock>`, a positive integer (>= 1) capping the firm's target stock so existing stock plus earlier buy orders for this supply plus this order will not exceed `<max_stock>`.",
+            "type": "string",
+            "pattern": "^(?:0*[1-9][0-9]*)?[A-Za-z][A-Za-z0-9_]*@(?:0*[1-9][0-9]*(?:\\.[0-9]+)?|0*\\.[0-9]*[1-9][0-9]*)(?:/0*[1-9][0-9]*)?$",
+            "examples": [
+                "5LAB@10",
+                "LAB@8",
+                "30GRAIN@2.1",
+                "1E@0.5",
+                "10FOOD@5/50",
+                "FOOD@4/100"
+            ]
+        },
+        "SellOffer": {
+            "title": "Sell Offer",
+            "description": "Compact string specification of a firm's willingness to sell a supply during the Market Phase, using the syntax `[<count>]<symbol>@<price>[/<minimum>]` with no internal or surrounding whitespace. Components: (1) optional `<count>`, a positive integer (>= 1) limiting how many units this offer will put up for sale (omitted means all remaining available stock above any `<minimum>`); (2) `<symbol>`, a supply identifier defined in `definitions/SupplyTypes.json`; (3) literal `@`; (4) `<price>`, a strictly positive decimal number (> 0) specifying the minimum unit price the firm will accept; (5) optional `/<minimum>`, a non-negative integer (>= 0) reserving stock so the firm's remaining supply (after accounting for earlier sell orders) will not drop below `<minimum>`.",
+            "type": "string",
+            "pattern": "^(?:0*[1-9][0-9]*)?[A-Za-z][A-Za-z0-9_]*@(?:0*[1-9][0-9]*(?:\\.[0-9]+)?|0*\\.[0-9]*[1-9][0-9]*)(?:/[0-9]+)?$",
+            "examples": [
+                "15LAB@10",
+                "LAB@12",
+                "25E@1.2",
+                "10FOOD@4/5",
+                "GRAIN@2/0",
+                "FOOD@6/10"
+            ]
+        }
+    }
+}

@@ -7,6 +7,8 @@ A lightweight CLI tool for evaluating economic simulation production rules, writ
 ## Project layout
 
  - definitions: json files defining the different objects and production rules in the simulation.
+ - schemas: JSON Schema definitions (`*.schema.json`), which are the definitive specification for all JSON file formats, constraints, and field semantics.
+ - saves: json save files holding simulation state.
  - cityprog3: contains all Python library code for the project.
  - scripts: CLI commands python files.   
  - tests: all unit and integration tests
@@ -16,6 +18,7 @@ A lightweight CLI tool for evaluating economic simulation production rules, writ
 
  - Use pip for package management.
  - Use json files for all data persistence.
+ - Treat the JSON Schema files in `schemas/` (`save.schema.json`, `firm-types.schema.json`, `supply-types.schema.json`, `production-rules.schema.json`) as the authoritative definition of all JSON file formats and field semantics; consult and update them whenever file formats or validation rules change.
  - use pytest for unit tests.
 
 ## Running tests

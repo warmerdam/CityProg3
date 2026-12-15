@@ -1,0 +1,163 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://cityprog3.local/schemas/production-rules.schema.json",
+    "title": "CityProg3 Production Rules Definition File",
+    "description": "Catalog of all production formulas available in a CityProg3 simulation (stored in `definitions/ProductionRules.json`). Each rule defines a unique identifier `name`, a transformation `formula` consuming input supplies and producing zero or more output supplies, and the `firm-types` permitted to run it. During the Production Phase, a firm runs each listed formula an integer number of times limited by available input supplies (and any per-firm `*max_iterations` cap). Produced outputs accumulate in a temporary store until all of the firm's formulas finish (preventing same-phase reuse); non-integer accumulated outputs are rounded to integers using weighted random rounding seeded from the save file's MD5 checksum, and any produced `GOLD` converts 1:1 into firm `money`. Cross-file constraints require every supply symbol in `formula` to exist in `definitions/SupplyTypes.json` and every non-wildcard entry in `firm-types` to exist in `definitions/firm-types.json`.",
+    "type": "array",
+    "items": {
+        "$ref": "#/$defs/ProductionRule"
+    },
+    "examples": [
+        [
+            {
+                "name": "regular-labor",
+                "formula": "1POP + 1H + 1FOOD + 1CP ==> 1.01POP + 1H + 1LAB",
+                "firm-types": [
+                    "workers"
+                ]
+            },
+            {
+                "name": "grow-grain",
+                "formula": "1M + 1LAB + 1LANDA ==> 1M + 1LANDA + 15GRAIN",
+                "firm-types": [
+                    "farm"
+                ]
+            },
+            {
+                "name": "build-factory",
+                "formula": "3LAB + 2L + 1S ==> 1FT",
+                "firm-types": [
+                    "*"
+                ]
+            },
+            {
+                "name": "gov-staff",
+                "formula": "1LAB ==> ",
+                "firm-types": [
+                    "government"
+                ]
+            }
+        ]
+    ],
+    "$defs": {
+        "ProductionRule": {
+            "title": "Production Rule",
+            "description": "Definition of a single production formula. All three fields (`name`, `formula`, `firm-types`) are required and no additional properties are permitted. The `name` must be unique across all rules in `ProductionRules.json`.",
+            "type": "object",
+            "required": [
+                "name",
+                "formula",
+                "firm-types"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "title": "Rule Name",
+                    "description": "Unique identifier for this production rule, referenced by firms' `formulas` arrays in save files (optionally with a `*<max_iterations>` suffix). Must be non-empty, unique across `ProductionRules.json`, contain no `*` characters, and have no leading or trailing whitespace.",
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^*\\s](?:[^*]*[^*\\s])?$",
+                    "examples": [
+                        "regular-labor",
+                        "grow-grain",
+                        "mill-grain",
+                        "build-factory",
+                        "gov-staff"
+                    ]
+                },
+                "formula": {
+                    "$ref": "#/$defs/FormulaExpression"
+                },
+                "firm-types": {
+                    "$ref": "#/$defs/RuleFirmTypes"
+                }
+            },
+            "examples": [
+                {
+                    "name": "make-consumer-products",
+                    "formula": "1FT + 1E + 1L + 1S + 3LAB ==> 1FT + 30CP",
+                    "firm-types": [
+                        "industrial"
+                    ]
+                },
+                {
+                    "name": "build-house",
+                    "formula": "1LAB + 1L ==> 1H",
+                    "firm-types": [
+                        "*"
+                    ]
+                }
+            ]
+        },
+        "FormulaExpression": {
+            "title": "Production Formula Expression",
+            "description": "Text representation of input supplies transformed into output supplies: `<int_count><symbol> [+ ...] ==> [<count><symbol> [+ ...]]`. The left-hand (input) side must contain one or more `+`-separated terms, each with a strictly positive integer count (>= 1) directly followed by a supply symbol (no space between count and symbol). The arrow `==>` must be preceded by a space, and if any output terms are present it must also be followed by a space. The right-hand (output) side may be empty (pure consumption, e.g. `\"1LAB ==>\"` or `\"1LAB ==> \"`) or contain one or more `+`-separated terms with strictly positive integer or decimal counts (> 0). Within a single side (inputs or outputs), each supply symbol may appear at most once; the same symbol may appear on both sides to represent durable capital or catalysts (e.g. `1FT ... ==> 1FT ...`). Every referenced symbol must be defined in `definitions/SupplyTypes.json`.",
+            "type": "string",
+            "pattern": "^\\s*0*[1-9][0-9]*[A-Za-z][A-Za-z0-9_]*(?:\\s*\\+\\s*0*[1-9][0-9]*[A-Za-z][A-Za-z0-9_]*)*\\s* ==>(?: \\s*(?:0*[1-9][0-9]*(?:\\.[0-9]+)?|0*\\.[0-9]*[1-9][0-9]*)[A-Za-z][A-Za-z0-9_]*(?:\\s*\\+\\s*(?:0*[1-9][0-9]*(?:\\.[0-9]+)?|0*\\.[0-9]*[1-9][0-9]*)[A-Za-z][A-Za-z0-9_]*)*\\s*|\\s*)$",
+            "examples": [
+                "1POP + 1H + 1FOOD + 1CP ==> 1.01POP + 1H + 1LAB",
+                "1POP ==> 0.99POP + 0.2LAB",
+                "1M + 1LAB + 1LANDA ==> 1M + 1LANDA + 15GRAIN",
+                "3LAB + 2L + 1S ==> 1FT",
+                "1LAB ==>",
+                "1LAB ==> "
+            ]
+        },
+        "RuleFirmTypes": {
+            "title": "Allowed Firm Types",
+            "description": "Specifies which firm types are permitted to execute this production rule. Accepts either a non-empty array of unique firm type identifiers defined in `definitions/firm-types.json`, the single-element wildcard array `[\"*\"]`, or the literal wildcard string `\"*\"` (meaning all firm types are allowed). The wildcard `\"*\"` cannot be combined with specific firm type identifiers.",
+            "oneOf": [
+                {
+                    "title": "All Firm Types (Wildcard String)",
+                    "description": "Literal wildcard `\"*\"` permitting every firm type to execute this rule.",
+                    "type": "string",
+                    "const": "*"
+                },
+                {
+                    "title": "All Firm Types (Wildcard Array)",
+                    "description": "Single-element array `[\"*\"]` permitting every firm type to execute this rule.",
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "prefixItems": [
+                        {
+                            "type": "string",
+                            "const": "*"
+                        }
+                    ],
+                    "items": false
+                },
+                {
+                    "title": "Specific Firm Types List",
+                    "description": "Non-empty list of unique firm type identifiers (each matching an entry in `definitions/firm-types.json` and excluding `\"*\"`) permitted to execute this rule.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "title": "Firm Type Identifier",
+                        "description": "A firm type identifier defined in `definitions/firm-types.json`.",
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^(?!\\*$)(?:\\S|\\S.*\\S)$"
+                    }
+                }
+            ],
+            "examples": [
+                [
+                    "workers"
+                ],
+                [
+                    "farm"
+                ],
+                [
+                    "industrial",
+                    "retail"
+                ],
+                [
+                    "*"
+                ],
+                "*"
+            ]
+        }
+    }
+}

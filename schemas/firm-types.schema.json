@@ -1,0 +1,42 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://cityprog3.local/schemas/firm-types.schema.json",
+    "title": "CityProg3 Firm Types Definition File",
+    "description": "List of legal firm type identifiers for a CityProg3 simulation (stored in `definitions/firm-types.json`). Every firm in a save file must declare a `firm-type` from this list, and every production rule in `definitions/ProductionRules.json` must restrict itself to identifiers from this list (or use the wildcard `\"*\"` to permit all firm types). All entries must be unique, non-empty strings without leading or trailing whitespace, and the reserved wildcard `\"*\"` may not appear in this file.",
+    "type": "array",
+    "uniqueItems": true,
+    "items": {
+        "$ref": "#/$defs/FirmTypeIdentifier"
+    },
+    "examples": [
+        [
+            "workers",
+            "farm",
+            "mine",
+            "industrial",
+            "power",
+            "forestry",
+            "retail",
+            "government"
+        ]
+    ],
+    "$defs": {
+        "FirmTypeIdentifier": {
+            "title": "Firm Type Identifier",
+            "description": "Unique identifier naming a category of firm (such as `workers`, `farm`, `industrial`, or `government`). Must be a non-empty string with no leading or trailing whitespace and must not be the reserved wildcard `\"*\"`. Referenced by `firm-type` on firms in save files and by `firm-types` on rules in `definitions/ProductionRules.json`.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!\\*$)(?:\\S|\\S.*\\S)$",
+            "examples": [
+                "workers",
+                "farm",
+                "mine",
+                "industrial",
+                "power",
+                "forestry",
+                "retail",
+                "government"
+            ]
+        }
+    }
+}

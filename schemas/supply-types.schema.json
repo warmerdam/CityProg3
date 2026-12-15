@@ -1,0 +1,107 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://cityprog3.local/schemas/supply-types.schema.json",
+    "title": "CityProg3 Supply Types Definition File",
+    "description": "Ordered catalog of all supply types (resources, goods, labor, capital assets, and land) available in a CityProg3 simulation (stored in `definitions/SupplyTypes.json`). Every entry must have a unique `symbol` across this array. Array order is semantically significant: during the Market Phase, supplies are cleared one supply type at a time in the exact order they are defined in this file, so buyers spend available cash on earlier supply types before later ones. Special simulation semantics: any production of the supply with symbol `GOLD` during the Production Phase is immediately converted into the producing firm's `money` attribute at 1 GOLD = 1.0 money rather than being stored in the firm's `supplies` inventory.",
+    "type": "array",
+    "items": {
+        "$ref": "#/$defs/SupplyType"
+    },
+    "examples": [
+        [
+            {
+                "name": "Population",
+                "description": "Ordinary working population.",
+                "symbol": "POP"
+            },
+            {
+                "name": "Labor",
+                "description": "Regular unskilled or moderately skilled labor",
+                "symbol": "LAB"
+            },
+            {
+                "name": "Food",
+                "description": "Ordinary food.",
+                "symbol": "FOOD"
+            },
+            {
+                "name": "Gold Money",
+                "description": "",
+                "symbol": "GOLD"
+            },
+            {
+                "name": "Degraded/Cut Forest",
+                "description": "This is a woodlot needing time to regrow.",
+                "symbol": "CUT_FOREST"
+            }
+        ]
+    ],
+    "$defs": {
+        "SupplyType": {
+            "title": "Supply Type Definition",
+            "description": "Definition of a single supply type. Requires `name` and `symbol`; `description` is optional and defaults to an empty string when omitted. No additional properties are permitted.",
+            "type": "object",
+            "required": [
+                "name",
+                "symbol"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "title": "Supply Name",
+                    "description": "Human-readable display name for the supply type, shown to users in reports and CLI output (such as `cp3-market.py`). Must contain at least one non-whitespace character.",
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^.*\\S.*$",
+                    "examples": [
+                        "Population",
+                        "Labor",
+                        "Food (lux)",
+                        "Consumer Product",
+                        "Hydroelectric Dam",
+                        "Degraded/Cut Forest"
+                    ]
+                },
+                "description": {
+                    "title": "Supply Description",
+                    "description": "Optional longer human-readable text explaining the role or meaning of the supply type in the simulation. May be omitted or set to an empty string `\"\"`.",
+                    "type": "string",
+                    "default": "",
+                    "examples": [
+                        "Ordinary working population.",
+                        "Lumber suitable for construction purposes.",
+                        "This is a woodlot needing time to regrow.",
+                        ""
+                    ]
+                },
+                "symbol": {
+                    "title": "Supply Symbol",
+                    "description": "Short machine identifier for the supply type used in production rule formulas (`definitions/ProductionRules.json`), firm inventories, and firm buy/sell offers in save files. Must start with an ASCII letter followed by zero or more ASCII letters, digits, or underscores so `<count><symbol>` tokens parse unambiguously without whitespace. Must be unique across all entries in `SupplyTypes.json`.",
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                    "examples": [
+                        "POP",
+                        "LAB",
+                        "FOOD",
+                        "GRAIN",
+                        "CUT_FOREST",
+                        "GOLD",
+                        "E"
+                    ]
+                }
+            },
+            "examples": [
+                {
+                    "name": "Grain",
+                    "description": "Cereal Grain",
+                    "symbol": "GRAIN"
+                },
+                {
+                    "name": "Factory",
+                    "description": "",
+                    "symbol": "FT"
+                }
+            ]
+        }
+    }
+}
