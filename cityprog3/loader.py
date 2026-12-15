@@ -36,6 +36,7 @@ FORMULA_OUTPUT_TERM_PATTERN = re.compile(
 OFFER_PATTERN = re.compile(
     r"^(\d*)([A-Za-z][A-Za-z0-9_]*)@(\d+(?:\.\d+)?|\.\d+)(?:/(\d+))?$"
 )
+SAVE_GENERATION_PATTERN = re.compile(r"^(.+)\.(\d+)$")
 FORMULA_SEPARATOR = " ==> "
 
 SUPPLY_TYPE_ALLOWED_FIELDS = frozenset({"name", "description", "symbol"})
@@ -1354,6 +1355,106 @@ def load_save(
         validate_save_references(save_state, definitions, source=str(file_path))
 
     return save_state
+
+
+def parse_save_generation(path: str | Path) -> tuple[str, int]:
+    """Return ``(base_name, generation)`` for a save file path.
+
+    Save filenames follow the convention ``<name>.<generation>.json`` (for
+    example ``example_save.1.json``). If no ``.<digits>`` generation segment
+    precedes ``.json``, the file is treated as generation ``0``.
+    """
+    file_path = Path(path)
+    if file_path.suffix.lower() == ".json":
+        stem = file_path.stem
+        match = SAVE_GENERATION_PATTERN.match(stem)
+        if match:
+            return match.group(1), int(match.group(2))
+        return stem, 0
+    return file_path.name, 0
+
+
+def next_generation_path(path: str | Path) -> Path:
+    """Return the next-generation save file path in the same directory.
+
+    Examples:
+        ``saves/example_save.json``    -> ``saves/example_save.1.json``
+        ``saves/example_save.0.json``  -> ``saves/example_save.1.json``
+        ``saves/example_save.1.json``  -> ``saves/example_save.2.json``
+        ``saves/example_save.0009.json`` -> ``saves/example_save.0010.json``
+    """
+    file_path = Path(path)
+    if file_path.suffix.lower() == ".json":
+        stem = file_path.stem
+        match = SAVE_GENERATION_PATTERN.match(stem)
+        if match:
+            base, raw_gen = match.group(1), match.group(2)
+            next_gen = int(raw_gen) + 1
+            if len(raw_gen) > 1 and raw_gen.startswith("0"):
+                gen_str = f"{next_gen:0{len(raw_gen)}d}"
+            else:
+                gen_str = str(next_gen)
+            return file_path.with_name(f"{base}.{gen_str}{file_path.suffix}")
+        return file_path.with_name(f"{stem}.1{file_path.suffix}")
+    return file_path.with_name(f"{file_path.name}.1.json")
+
+
+def resolve_save_path(
+    save_spec: str | Path,
+    saves_dir: str | Path = "saves",
+) -> Path:
+    """Resolve a save file path or short save name to a concrete save file path.
+
+    If ``save_spec`` is a complete path or filename (contains a directory
+    component, ends with ``.json``, or already exists as a file), it is
+    returned as ``Path(save_spec)`` unchanged.
+
+    Otherwise, ``save_spec`` is treated as a short save name omitting the
+    directory, generation number, and ``.json`` extension (for example
+    ``"example_save"``). In that case, ``saves_dir`` is searched for matching
+    save files (``<name>.json`` as generation 0, or ``<name>.<gen>.json``)
+    and the path with the highest numeric generation is returned.
+    """
+    raw = str(save_spec)
+    path = Path(save_spec)
+
+    has_dir_component = (
+        path.parent != Path(".")
+        or "/" in raw
+        or os.sep in raw
+        or (os.altsep is not None and os.altsep in raw)
+    )
+    if (
+        not raw
+        or raw in {".", ".."}
+        or has_dir_component
+        or path.suffix.lower() == ".json"
+        or path.is_file()
+    ):
+        return path
+
+    saves_root = Path(saves_dir)
+    if not saves_root.is_dir():
+        raise FileNotFoundError(
+            f"No save file matching {raw!r} found in {saves_root} "
+            "(saves directory does not exist)"
+        )
+
+    matches: list[tuple[int, bool, str, Path]] = []
+    for candidate in saves_root.iterdir():
+        if not candidate.is_file() or candidate.suffix.lower() != ".json":
+            continue
+        base_name, generation = parse_save_generation(candidate)
+        if base_name == raw:
+            matches.append((generation, candidate.stem != raw, candidate.name, candidate))
+
+    if not matches:
+        raise FileNotFoundError(
+            f"No save file matching {raw!r} found in {saves_root}"
+        )
+
+    matches.sort()
+    return matches[-1][3]
 
 
 def save_state_to_dict(save_state: SaveState) -> dict[str, Any]:

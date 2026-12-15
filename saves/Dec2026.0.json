@@ -1,0 +1,1759 @@
+{
+    "firms": [
+        {
+            "name": "Dreadfest",
+            "firm-type": "government",
+            "money": 238.0,
+            "supplies": [
+                {
+                    "symbol": "LANDA",
+                    "count": 25
+                },
+                {
+                    "symbol": "LANDB",
+                    "count": 100
+                },
+                {
+                    "symbol": "LANDC",
+                    "count": 995
+                },
+                {
+                    "symbol": "MINE",
+                    "count": 25
+                },
+                {
+                    "symbol": "GMINE",
+                    "count": 23
+                },
+                {
+                    "symbol": "FOREST",
+                    "count": 200
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 14
+                },
+                {
+                    "symbol": "TANK",
+                    "count": 4
+                }
+            ],
+            "sell-offers": [
+                "1LANDA@500",
+                "1LANDB@200",
+                "1LANDC@50",
+                "1MINE@200",
+                "1GMINE@200",
+                "1FOREST@50"
+            ],
+            "buy-offers": [
+                "4LAB@11/25",
+                "1TANK@60/10"
+            ],
+            "formulas": [
+                "gov-staff*1"
+            ]
+        },
+        {
+            "name": "workers",
+            "firm-type": "workers",
+            "money": 336.2,
+            "supplies": [
+                {
+                    "symbol": "POP",
+                    "count": 42
+                },
+                {
+                    "symbol": "H",
+                    "count": 57
+                },
+                {
+                    "symbol": "FOOD",
+                    "count": 90
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 340
+                },
+                {
+                    "symbol": "CP",
+                    "count": 90
+                },
+                {
+                    "symbol": "HAPPY",
+                    "count": 147
+                },
+                {
+                    "symbol": "LFOOD",
+                    "count": 9
+                },
+                {
+                    "symbol": "L",
+                    "count": 1
+                }
+            ],
+            "sell-offers": [
+                "30LAB@12",
+                "30LAB@11",
+                "30LAB@10",
+                "30LAB@9",
+                "LAB@8"
+            ],
+            "buy-offers": [
+                "30CP@4/40",
+                "20FOOD@3.5/80",
+                "20FOOD@3/90",
+                "10CP@3.3/150",
+                "25CP@3/150",
+                "20FOOD@2.5/100",
+                "30CP@2.6/200",
+                "1L@6",
+                "9LFOOD@7.5"
+            ],
+            "formulas": [
+                "lux-labor",
+                "regular-labor",
+                "subsistence-labor",
+                "build-house"
+            ]
+        },
+        {
+            "name": "Refugees",
+            "firm-type": "workers",
+            "money": 86.9,
+            "supplies": [
+                {
+                    "symbol": "POP",
+                    "count": 7
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 1
+                },
+                {
+                    "symbol": "H",
+                    "count": 11
+                },
+                {
+                    "symbol": "FOOD",
+                    "count": 10
+                },
+                {
+                    "symbol": "CP",
+                    "count": 10
+                },
+                {
+                    "symbol": "L",
+                    "count": 1
+                }
+            ],
+            "sell-offers": [
+                "LAB@7/1"
+            ],
+            "buy-offers": [
+                "FOOD@3.2/10",
+                "CP@3.2/10",
+                "1L@6/1"
+            ],
+            "formulas": [
+                "regular-labor",
+                "subsistence-labor",
+                "build-house"
+            ]
+        },
+        {
+            "name": "Walmart",
+            "firm-type": "retail",
+            "money": 254.7,
+            "supplies": [
+                {
+                    "symbol": "CP",
+                    "count": 30
+                },
+                {
+                    "symbol": "LFOOD",
+                    "count": 58
+                },
+                {
+                    "symbol": "MANSION",
+                    "count": 5
+                },
+                {
+                    "symbol": "TEXTILE",
+                    "count": 11
+                },
+                {
+                    "symbol": "HW",
+                    "count": 11
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 3
+                },
+                {
+                    "symbol": "FOOD",
+                    "count": 6
+                },
+                {
+                    "symbol": "MEAT",
+                    "count": 6
+                },
+                {
+                    "symbol": "FURNITURE",
+                    "count": 6
+                },
+                {
+                    "symbol": "L",
+                    "count": 4
+                }
+            ],
+            "sell-offers": [
+                "30CP@3.2",
+                "CP@2.6",
+                "LFOOD@6"
+            ],
+            "buy-offers": [
+                "MEAT@8/6",
+                "FOOD@4/6",
+                "TEXTILE@4/11",
+                "FURNITURE@4/11",
+                "HW@4/11",
+                "L@6/4",
+                "LAB@10/3"
+            ],
+            "formulas": [
+                "meat-food",
+                "mixed-consumer-products",
+                "build-mansion"
+            ]
+        },
+        {
+            "name": "Loblaws",
+            "firm-type": "retail",
+            "money": 155.9,
+            "supplies": [
+                {
+                    "symbol": "FOOD",
+                    "count": 2
+                },
+                {
+                    "symbol": "MEAT",
+                    "count": 2
+                },
+                {
+                    "symbol": "TEXTILE",
+                    "count": 5
+                },
+                {
+                    "symbol": "HW",
+                    "count": 5
+                },
+                {
+                    "symbol": "FURNITURE",
+                    "count": 5
+                }
+            ],
+            "sell-offers": [
+                "CP@2.4",
+                "LFOOD@5.9"
+            ],
+            "buy-offers": [
+                "MEAT@8/2",
+                "FOOD@4/2",
+                "TEXTILE@4.1/5",
+                "FURNITURE@4.1/5",
+                "HW@4.1/5"
+            ],
+            "formulas": [
+                "meat-food",
+                "mixed-consumer-products"
+            ]
+        },
+        {
+            "name": "Hokum",
+            "firm-type": "forestry",
+            "money": 91.8,
+            "supplies": [
+                {
+                    "symbol": "LM",
+                    "count": 2
+                },
+                {
+                    "symbol": "M",
+                    "count": 2
+                },
+                {
+                    "symbol": "FOREST",
+                    "count": 42
+                },
+                {
+                    "symbol": "CUT_FOREST",
+                    "count": 25
+                },
+                {
+                    "symbol": "L",
+                    "count": 32
+                },
+                {
+                    "symbol": "E",
+                    "count": 4
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 5
+                }
+            ],
+            "sell-offers": [
+                "5L@7",
+                "L@5/3"
+            ],
+            "buy-offers": [
+                "2E@1.5/4",
+                "4LAB@11/6"
+            ],
+            "formulas": [
+                "produce-lumber",
+                "regrow-forest"
+            ]
+        },
+        {
+            "name": "farm1",
+            "firm-type": "farm",
+            "money": 538.45,
+            "supplies": [
+                {
+                    "symbol": "LANDA",
+                    "count": 3
+                },
+                {
+                    "symbol": "LANDC",
+                    "count": 6
+                },
+                {
+                    "symbol": "COW",
+                    "count": 59
+                },
+                {
+                    "symbol": "M",
+                    "count": 3
+                },
+                {
+                    "symbol": "GRAIN",
+                    "count": 175
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 9
+                }
+            ],
+            "sell-offers": [
+                "30GRAIN@2",
+                "GRAIN@1",
+                "6COW@10/25"
+            ],
+            "buy-offers": [
+                "1LAB@11/5",
+                "4LAB@10/10",
+                "1LANDC@50/10"
+            ],
+            "formulas": [
+                "raise-cows*2",
+                "pasture-cows",
+                "grow-grain"
+            ]
+        },
+        {
+            "name": "farm2",
+            "firm-type": "farm",
+            "money": 345.65,
+            "supplies": [
+                {
+                    "symbol": "LANDA",
+                    "count": 3
+                },
+                {
+                    "symbol": "LANDB",
+                    "count": 2
+                },
+                {
+                    "symbol": "LANDC",
+                    "count": 4
+                },
+                {
+                    "symbol": "M",
+                    "count": 5
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 8
+                },
+                {
+                    "symbol": "GRAIN",
+                    "count": 30
+                },
+                {
+                    "symbol": "COTTON",
+                    "count": 10
+                },
+                {
+                    "symbol": "COW",
+                    "count": 5
+                }
+            ],
+            "sell-offers": [
+                "30GRAIN@1.6",
+                "GRAIN@0.95",
+                "COTTON@3",
+                "1M@50/6",
+                "COW@9/6"
+            ],
+            "buy-offers": [
+                "3LAB@14/4",
+                "3LAB@9/8"
+            ],
+            "formulas": [
+                "grow-cotton*1",
+                "grow-grain",
+                "pasture-cows"
+            ]
+        },
+        {
+            "name": "Westons",
+            "firm-type": "industrial",
+            "money": 317.1,
+            "supplies": [
+                {
+                    "symbol": "FT",
+                    "count": 4
+                },
+                {
+                    "symbol": "FOOD",
+                    "count": 491
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 10
+                },
+                {
+                    "symbol": "L",
+                    "count": 12
+                },
+                {
+                    "symbol": "E",
+                    "count": 6
+                },
+                {
+                    "symbol": "CP",
+                    "count": 30
+                },
+                {
+                    "symbol": "GRAIN",
+                    "count": 90
+                },
+                {
+                    "symbol": "MEAT",
+                    "count": 89
+                },
+                {
+                    "symbol": "COW",
+                    "count": 4
+                }
+            ],
+            "sell-offers": [
+                "30FOOD@4",
+                "FOOD@2.7",
+                "30CP@3.2",
+                "CP@3",
+                "MEAT@7"
+            ],
+            "buy-offers": [
+                "4LAB@12/4",
+                "COW@10/4",
+                "30GRAIN@2/30",
+                "3E@2/3",
+                "3E@1/6",
+                "30GRAIN@1.2/60",
+                "30GRAIN@1/120",
+                "4LAB@9/12"
+            ],
+            "formulas": [
+                "slaughter-cows*2",
+                "mill-grain",
+                "build-factory*1"
+            ]
+        },
+        {
+            "name": "Ontario Hydro",
+            "firm-type": "power",
+            "money": 16.4,
+            "supplies": [
+                {
+                    "symbol": "DAM",
+                    "count": 1
+                },
+                {
+                    "symbol": "E",
+                    "count": 862
+                },
+                {
+                    "symbol": "L",
+                    "count": 20
+                },
+                {
+                    "symbol": "S",
+                    "count": 5
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 13
+                }
+            ],
+            "sell-offers": [
+                "25E@1.2",
+                "25E@1"
+            ],
+            "buy-offers": [
+                "L@5.2/20",
+                "1S@45/5",
+                "15LAB@10/15"
+            ],
+            "formulas": [
+                "hydro-electricity",
+                "build-dam"
+            ]
+        },
+        {
+            "name": "Gizmo Inc",
+            "firm-type": "industrial",
+            "money": 849.1,
+            "supplies": [
+                {
+                    "symbol": "FT",
+                    "count": 5
+                },
+                {
+                    "symbol": "FN",
+                    "count": 1
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 16
+                },
+                {
+                    "symbol": "CP",
+                    "count": 77
+                },
+                {
+                    "symbol": "S",
+                    "count": 5
+                },
+                {
+                    "symbol": "COTTON",
+                    "count": 15
+                },
+                {
+                    "symbol": "TEXTILE",
+                    "count": 28
+                },
+                {
+                    "symbol": "HW",
+                    "count": 78
+                },
+                {
+                    "symbol": "L",
+                    "count": 6
+                },
+                {
+                    "symbol": "TANK",
+                    "count": 1
+                },
+                {
+                    "symbol": "M",
+                    "count": 3
+                },
+                {
+                    "symbol": "E",
+                    "count": 10
+                },
+                {
+                    "symbol": "GRAIN",
+                    "count": 30
+                },
+                {
+                    "symbol": "I",
+                    "count": 1
+                }
+            ],
+            "sell-offers": [
+                "25CP@3.7",
+                "CP@3",
+                "TEXTILE@3",
+                "FURNITURE@3",
+                "HW@3",
+                "TANK@60",
+                "FOOD@2.1"
+            ],
+            "buy-offers": [
+                "E@1.5/10",
+                "4LAB@10/8",
+                "3L@7/8",
+                "1I@15/5",
+                "5COTTON@3/15",
+                "30GRAIN@1/30",
+                "LAB@9/16"
+            ],
+            "formulas": [
+                "mill-grain",
+                "make-textiles*1",
+                "make-furniture*1",
+                "smelt-steel",
+                "make-housewares*1"
+            ]
+        },
+        {
+            "name": "Stelco",
+            "firm-type": "industrial",
+            "money": 55.3,
+            "supplies": [
+                {
+                    "symbol": "FN",
+                    "count": 3
+                },
+                {
+                    "symbol": "S",
+                    "count": 20
+                },
+                {
+                    "symbol": "FT",
+                    "count": 2
+                },
+                {
+                    "symbol": "M",
+                    "count": 13
+                },
+                {
+                    "symbol": "L",
+                    "count": 4
+                },
+                {
+                    "symbol": "I",
+                    "count": 1
+                },
+                {
+                    "symbol": "E",
+                    "count": 11
+                },
+                {
+                    "symbol": "TANK",
+                    "count": 2
+                }
+            ],
+            "sell-offers": [
+                "1M@63",
+                "2S@50",
+                "3S@45/3",
+                "S@34/3",
+                "M@55",
+                "TANK@55"
+            ],
+            "buy-offers": [
+                "1L@10/5",
+                "2E@1.2/12",
+                "3LAB@12/4",
+                "3I@18/3",
+                "2LAB@9/12",
+                "4I@12/9",
+                "E@1/15"
+            ],
+            "formulas": [
+                "smelt-steel",
+                "make-tank*1",
+                "make-machine*1"
+            ]
+        },
+        {
+            "name": "WSI Mines",
+            "firm-type": "mine",
+            "money": 22.5,
+            "supplies": [
+                {
+                    "symbol": "MINE",
+                    "count": 3
+                },
+                {
+                    "symbol": "M",
+                    "count": 3
+                },
+                {
+                    "symbol": "I",
+                    "count": 23
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 1
+                }
+            ],
+            "sell-offers": [
+                "3I@15",
+                "I@10.5"
+            ],
+            "buy-offers": [
+                "3LAB@12/3",
+                "3LAB@9/6",
+                "1M@55/3",
+                "1MINE@200/4"
+            ],
+            "formulas": [
+                "mine-iron"
+            ]
+        },
+        {
+            "name": "IronOreCo",
+            "firm-type": "mine",
+            "money": 15.0,
+            "supplies": [
+                {
+                    "symbol": "MINE",
+                    "count": 3
+                },
+                {
+                    "symbol": "M",
+                    "count": 3
+                },
+                {
+                    "symbol": "I",
+                    "count": 22
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 5
+                }
+            ],
+            "sell-offers": [
+                "2I@20",
+                "I@11"
+            ],
+            "buy-offers": [
+                "2LAB@12/3",
+                "2LAB@8/6"
+            ],
+            "formulas": [
+                "mine-iron"
+            ]
+        },
+        {
+            "name": "Barrick",
+            "firm-type": "mine",
+            "money": 84.0,
+            "supplies": [
+                {
+                    "symbol": "GMINE",
+                    "count": 7
+                },
+                {
+                    "symbol": "M",
+                    "count": 7
+                },
+                {
+                    "symbol": "LAB",
+                    "count": 12
+                }
+            ],
+            "buy-offers": [
+                "LAB@14/6",
+                "LAB@8/12",
+                "1M@60/7",
+                "1GMINE@200/7"
+            ],
+            "formulas": [
+                "mine-gold"
+            ]
+        }
+    ],
+    "market": {
+        "LAB": {
+            "market-price": 8.0,
+            "buy-offers": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 4,
+                    "price": 11.0
+                },
+                {
+                    "firm": "Walmart",
+                    "count": 3,
+                    "price": 10.0
+                },
+                {
+                    "firm": "Hokum",
+                    "count": 4,
+                    "price": 11.0
+                },
+                {
+                    "firm": "farm1",
+                    "count": 4,
+                    "price": 10.0
+                },
+                {
+                    "firm": "farm2",
+                    "count": 3,
+                    "price": 9.0
+                },
+                {
+                    "firm": "Westons",
+                    "count": 4,
+                    "price": 9.0
+                },
+                {
+                    "firm": "Ontario Hydro",
+                    "count": 2,
+                    "price": 10.0
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 8,
+                    "price": 9.0
+                },
+                {
+                    "firm": "WSI Mines",
+                    "count": 1,
+                    "price": 12.0
+                },
+                {
+                    "firm": "IronOreCo",
+                    "count": 1,
+                    "price": 12.0
+                },
+                {
+                    "firm": "IronOreCo",
+                    "count": 2,
+                    "price": 8.0
+                },
+                {
+                    "firm": "Barrick",
+                    "count": 1,
+                    "price": 14.0
+                },
+                {
+                    "firm": "Barrick",
+                    "count": 6,
+                    "price": 8.0
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "workers",
+                    "count": 30,
+                    "price": 12.0
+                },
+                {
+                    "firm": "workers",
+                    "count": 30,
+                    "price": 11.0
+                },
+                {
+                    "firm": "workers",
+                    "count": 30,
+                    "price": 10.0
+                },
+                {
+                    "firm": "workers",
+                    "count": 30,
+                    "price": 9.0
+                },
+                {
+                    "firm": "workers",
+                    "count": 258,
+                    "price": 8.0
+                },
+                {
+                    "firm": "Refugees",
+                    "count": 5,
+                    "price": 7.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 4
+                },
+                {
+                    "firm": "Walmart",
+                    "count": 3
+                },
+                {
+                    "firm": "Hokum",
+                    "count": 4
+                },
+                {
+                    "firm": "farm1",
+                    "count": 4
+                },
+                {
+                    "firm": "farm2",
+                    "count": 3
+                },
+                {
+                    "firm": "Westons",
+                    "count": 4
+                },
+                {
+                    "firm": "Ontario Hydro",
+                    "count": 2
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 8
+                },
+                {
+                    "firm": "WSI Mines",
+                    "count": 1
+                },
+                {
+                    "firm": "IronOreCo",
+                    "count": 1
+                },
+                {
+                    "firm": "Barrick",
+                    "count": 1
+                },
+                {
+                    "firm": "IronOreCo",
+                    "count": 2
+                },
+                {
+                    "firm": "Barrick",
+                    "count": 6
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Refugees",
+                    "count": 5
+                },
+                {
+                    "firm": "workers",
+                    "count": 38
+                }
+            ]
+        },
+        "FOOD": {
+            "market-price": 2.7,
+            "buy-offers": [
+                {
+                    "firm": "workers",
+                    "count": 20,
+                    "price": 3.5
+                },
+                {
+                    "firm": "workers",
+                    "count": 13,
+                    "price": 3.0
+                },
+                {
+                    "firm": "workers",
+                    "count": 10,
+                    "price": 2.5
+                },
+                {
+                    "firm": "Refugees",
+                    "count": 6,
+                    "price": 3.2
+                },
+                {
+                    "firm": "Walmart",
+                    "count": 6,
+                    "price": 4.0
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 2,
+                    "price": 4.0
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Westons",
+                    "count": 30,
+                    "price": 4.0
+                },
+                {
+                    "firm": "Westons",
+                    "count": 478,
+                    "price": 2.7
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 30,
+                    "price": 2.1
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "workers",
+                    "count": 20
+                },
+                {
+                    "firm": "workers",
+                    "count": 13
+                },
+                {
+                    "firm": "Refugees",
+                    "count": 6
+                },
+                {
+                    "firm": "Walmart",
+                    "count": 6
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 2
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 30
+                },
+                {
+                    "firm": "Westons",
+                    "count": 17
+                }
+            ]
+        },
+        "GRAIN": {
+            "market-price": 1.0,
+            "buy-offers": [
+                {
+                    "firm": "Westons",
+                    "count": 30,
+                    "price": 1.2
+                },
+                {
+                    "firm": "Westons",
+                    "count": 30,
+                    "price": 1.0
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 30,
+                    "price": 1.0
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "farm1",
+                    "count": 30,
+                    "price": 2.0
+                },
+                {
+                    "firm": "farm1",
+                    "count": 205,
+                    "price": 1.0
+                },
+                {
+                    "firm": "farm2",
+                    "count": 30,
+                    "price": 1.6
+                },
+                {
+                    "firm": "farm2",
+                    "count": 30,
+                    "price": 0.95
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Westons",
+                    "count": 30
+                },
+                {
+                    "firm": "Westons",
+                    "count": 30
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 30
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "farm2",
+                    "count": 30
+                },
+                {
+                    "firm": "farm1",
+                    "count": 60
+                }
+            ]
+        },
+        "COTTON": {
+            "market-price": 3.0,
+            "buy-offers": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 5,
+                    "price": 3.0
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "farm2",
+                    "count": 15,
+                    "price": 3.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 5
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "farm2",
+                    "count": 5
+                }
+            ]
+        },
+        "COW": {
+            "market-price": 10.0,
+            "buy-offers": [
+                {
+                    "firm": "Westons",
+                    "count": 4,
+                    "price": 10.0
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "farm1",
+                    "count": 6,
+                    "price": 10.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Westons",
+                    "count": 4
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "farm1",
+                    "count": 4
+                }
+            ]
+        },
+        "MEAT": {
+            "market-price": 7.0,
+            "buy-offers": [
+                {
+                    "firm": "Walmart",
+                    "count": 6,
+                    "price": 8.0
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 2,
+                    "price": 8.0
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Westons",
+                    "count": 97,
+                    "price": 7.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Walmart",
+                    "count": 6
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 2
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Westons",
+                    "count": 8
+                }
+            ]
+        },
+        "LFOOD": {
+            "market-price": 6.0,
+            "buy-offers": [
+                {
+                    "firm": "workers",
+                    "count": 9,
+                    "price": 7.5
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Walmart",
+                    "count": 63,
+                    "price": 6.0
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 4,
+                    "price": 5.9
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "workers",
+                    "count": 9
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Loblaws",
+                    "count": 4
+                },
+                {
+                    "firm": "Walmart",
+                    "count": 5
+                }
+            ]
+        },
+        "CP": {
+            "market-price": 2.6,
+            "buy-offers": [
+                {
+                    "firm": "workers",
+                    "count": 10,
+                    "price": 3.3
+                },
+                {
+                    "firm": "workers",
+                    "count": 25,
+                    "price": 3.0
+                },
+                {
+                    "firm": "workers",
+                    "count": 22,
+                    "price": 2.6
+                },
+                {
+                    "firm": "Refugees",
+                    "count": 6,
+                    "price": 3.2
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Walmart",
+                    "count": 30,
+                    "price": 3.2
+                },
+                {
+                    "firm": "Walmart",
+                    "count": 31,
+                    "price": 2.6
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 25,
+                    "price": 2.4
+                },
+                {
+                    "firm": "Westons",
+                    "count": 30,
+                    "price": 3.2
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 25,
+                    "price": 3.7
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 52,
+                    "price": 3.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "workers",
+                    "count": 10
+                },
+                {
+                    "firm": "workers",
+                    "count": 25
+                },
+                {
+                    "firm": "Refugees",
+                    "count": 6
+                },
+                {
+                    "firm": "workers",
+                    "count": 15
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Loblaws",
+                    "count": 25
+                },
+                {
+                    "firm": "Walmart",
+                    "count": 31
+                }
+            ]
+        },
+        "TEXTILE": {
+            "market-price": 3.0,
+            "buy-offers": [
+                {
+                    "firm": "Walmart",
+                    "count": 6,
+                    "price": 4.0
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 5,
+                    "price": 4.1
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 39,
+                    "price": 3.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Walmart",
+                    "count": 6
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 5
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 11
+                }
+            ]
+        },
+        "HW": {
+            "market-price": 3.0,
+            "buy-offers": [
+                {
+                    "firm": "Walmart",
+                    "count": 6,
+                    "price": 4.0
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 5,
+                    "price": 4.1
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 89,
+                    "price": 3.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Walmart",
+                    "count": 6
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 5
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 11
+                }
+            ]
+        },
+        "FURNITURE": {
+            "market-price": 4.0,
+            "buy-offers": [
+                {
+                    "firm": "Walmart",
+                    "count": 11,
+                    "price": 4.0
+                },
+                {
+                    "firm": "Loblaws",
+                    "count": 5,
+                    "price": 4.1
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 11,
+                    "price": 3.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Loblaws",
+                    "count": 5
+                },
+                {
+                    "firm": "Walmart",
+                    "count": 6
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 11
+                }
+            ]
+        },
+        "I": {
+            "market-price": 10.5,
+            "buy-offers": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 1,
+                    "price": 15.0
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "WSI Mines",
+                    "count": 3,
+                    "price": 15.0
+                },
+                {
+                    "firm": "WSI Mines",
+                    "count": 21,
+                    "price": 10.5
+                },
+                {
+                    "firm": "IronOreCo",
+                    "count": 2,
+                    "price": 20.0
+                },
+                {
+                    "firm": "IronOreCo",
+                    "count": 20,
+                    "price": 11.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 1
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "WSI Mines",
+                    "count": 1
+                }
+            ]
+        },
+        "S": {
+            "market-price": null,
+            "buy-offers": [],
+            "sell-offers": [
+                {
+                    "firm": "Stelco",
+                    "count": 2,
+                    "price": 50.0
+                },
+                {
+                    "firm": "Stelco",
+                    "count": 3,
+                    "price": 45.0
+                },
+                {
+                    "firm": "Stelco",
+                    "count": 12,
+                    "price": 34.0
+                }
+            ],
+            "buys": [],
+            "sells": []
+        },
+        "L": {
+            "market-price": 5.0,
+            "buy-offers": [
+                {
+                    "firm": "workers",
+                    "count": 1,
+                    "price": 6.0
+                },
+                {
+                    "firm": "Refugees",
+                    "count": 1,
+                    "price": 6.0
+                },
+                {
+                    "firm": "Walmart",
+                    "count": 4,
+                    "price": 6.0
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 3,
+                    "price": 7.0
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Hokum",
+                    "count": 5,
+                    "price": 7.0
+                },
+                {
+                    "firm": "Hokum",
+                    "count": 33,
+                    "price": 5.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "workers",
+                    "count": 1
+                },
+                {
+                    "firm": "Refugees",
+                    "count": 1
+                },
+                {
+                    "firm": "Walmart",
+                    "count": 4
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 3
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Hokum",
+                    "count": 9
+                }
+            ]
+        },
+        "LANDA": {
+            "market-price": null,
+            "buy-offers": [],
+            "sell-offers": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 1,
+                    "price": 500.0
+                }
+            ],
+            "buys": [],
+            "sells": []
+        },
+        "LANDB": {
+            "market-price": null,
+            "buy-offers": [],
+            "sell-offers": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 1,
+                    "price": 200.0
+                }
+            ],
+            "buys": [],
+            "sells": []
+        },
+        "LANDC": {
+            "market-price": 50.0,
+            "buy-offers": [
+                {
+                    "firm": "farm1",
+                    "count": 1,
+                    "price": 50.0
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 1,
+                    "price": 50.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "farm1",
+                    "count": 1
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 1
+                }
+            ]
+        },
+        "MINE": {
+            "market-price": null,
+            "buy-offers": [],
+            "sell-offers": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 1,
+                    "price": 200.0
+                }
+            ],
+            "buys": [],
+            "sells": []
+        },
+        "GMINE": {
+            "market-price": null,
+            "buy-offers": [],
+            "sell-offers": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 1,
+                    "price": 200.0
+                }
+            ],
+            "buys": [],
+            "sells": []
+        },
+        "FOREST": {
+            "market-price": null,
+            "buy-offers": [],
+            "sell-offers": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 1,
+                    "price": 50.0
+                }
+            ],
+            "buys": [],
+            "sells": []
+        },
+        "M": {
+            "market-price": null,
+            "buy-offers": [],
+            "sell-offers": [
+                {
+                    "firm": "Stelco",
+                    "count": 1,
+                    "price": 63.0
+                },
+                {
+                    "firm": "Stelco",
+                    "count": 12,
+                    "price": 55.0
+                }
+            ],
+            "buys": [],
+            "sells": []
+        },
+        "TANK": {
+            "market-price": 55.0,
+            "buy-offers": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 1,
+                    "price": 60.0
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 1,
+                    "price": 60.0
+                },
+                {
+                    "firm": "Stelco",
+                    "count": 3,
+                    "price": 55.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Dreadfest",
+                    "count": 1
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Stelco",
+                    "count": 1
+                }
+            ]
+        },
+        "E": {
+            "market-price": 1.0,
+            "buy-offers": [
+                {
+                    "firm": "Hokum",
+                    "count": 2,
+                    "price": 1.5
+                },
+                {
+                    "firm": "Westons",
+                    "count": 1,
+                    "price": 2.0
+                },
+                {
+                    "firm": "Westons",
+                    "count": 3,
+                    "price": 1.0
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 5,
+                    "price": 1.5
+                }
+            ],
+            "sell-offers": [
+                {
+                    "firm": "Ontario Hydro",
+                    "count": 25,
+                    "price": 1.2
+                },
+                {
+                    "firm": "Ontario Hydro",
+                    "count": 25,
+                    "price": 1.0
+                }
+            ],
+            "buys": [
+                {
+                    "firm": "Hokum",
+                    "count": 2
+                },
+                {
+                    "firm": "Westons",
+                    "count": 1
+                },
+                {
+                    "firm": "Gizmo Inc",
+                    "count": 5
+                },
+                {
+                    "firm": "Westons",
+                    "count": 3
+                }
+            ],
+            "sells": [
+                {
+                    "firm": "Ontario Hydro",
+                    "count": 11
+                }
+            ]
+        }
+    }
+}

@@ -16,6 +16,33 @@ constraints:
  - `definitions/firm-types.json` — legal firm type identifiers (`schemas/firm-types.schema.json`)
  - `saves/*.json` — simulation instance save files (`schemas/save.schema.json`)
 
+Save filenames follow the convention `<name>.<generation>.json` (for example
+`saves/example_save.1.json`, `saves/example_save.2.json`).  A save file without
+a `.<generation>` segment before `.json` (such as `saves/example_save.json`) is
+treated as generation `0`.
+
+
+Running a Full Pass
+-------------------
+
+Use `scripts/cp3-pass.py` to execute a full simulation pass — running the Production
+Phase followed by the Market Phase — and automatically write the result to the next
+generation save file (`<name>.<generation+1>.json`).  You can pass either a full
+save path or a short save name omitting the directory, generation number, and
+`.json` extension (in which case `saves/` — or `--saves-dir` — is searched for the
+newest/highest generation matching that name):
+
+```bash
+./scripts/cp3-pass.py example_save                   # finds newest saves/example_save[.<gen>].json and writes next generation
+./scripts/cp3-pass.py saves/example_save.json        # writes saves/example_save.1.json
+./scripts/cp3-pass.py saves/example_save.1.json      # writes saves/example_save.2.json
+./scripts/cp3-pass.py -v example_save                # verbose market offers & trades
+./scripts/cp3-pass.py -d path/to/definitions -o path/to/out.json path/to/save.json
+```
+
+The individual phase scripts (`scripts/cp3-production.py` and `scripts/cp3-market.py`)
+remain available for running or debugging a single phase at a time.
+
 
 Production Phase
 ----------------
