@@ -10,6 +10,11 @@
 	"symbol": "H"
     },
     {
+	"name": "Mansion",
+	"description": "Luxury (non-productive) item for rich business owners to show status.",
+	"symbol": "MANSION"
+    },
+    {
 	"name": "Labor",
 	"description": "Regular unskilled or moderately skilled labor",
 	"symbol": "LAB"
@@ -148,6 +153,11 @@
 	"name": "Machinery",
 	"description": "Construction, agricultural or mining machinery",
 	"symbol": "M"
+    },
+    {
+	"name": "Tank",
+	"description": "Military Tank",
+	"symbol": "TANK"
     },
     {
 	"name": "Electricity",

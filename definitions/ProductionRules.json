@@ -90,6 +90,11 @@
 	"firm-types": [ "industrial" ]
     },
     {
+	"name": "make-tank",
+	"formula": "1FT + 1LAB + 1E + 1S ==> 1FT + 1TANK",
+	"firm-types": [ "industrial" ]
+    },
+    {
 	"name": "build-factory",
 	"formula": "3LAB + 2L + 1S ==> 1FT",
 	"firm-types": [ "*" ]
@@ -102,6 +107,11 @@
     {
 	"name": "build-house",
 	"formula": "1LAB + 1L ==> 1H",
+	"firm-types": [ "*" ]
+    },
+    {
+	"name": "build-mansion",
+	"formula": "3LAB + 4L ==> 1MANSION",
 	"firm-types": [ "*" ]
     },
     {
