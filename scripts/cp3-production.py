@@ -103,7 +103,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             summary = "no formulas"
         print(f"{firm.name}: {summary}", file=status_stream)
 
-    updated_state = SaveState(firms=tuple(updated_firms))
+    updated_state = SaveState(firms=tuple(updated_firms), market=save_state.market)
 
     try:
         write_save(updated_state, output_path)

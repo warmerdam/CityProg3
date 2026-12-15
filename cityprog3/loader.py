@@ -18,9 +18,12 @@ from .models import (
     Firm,
     FirmFormula,
     Formula,
+    MarketActionRecord,
+    MarketOfferRecord,
     Offer,
     ProductionRule,
     SaveState,
+    SupplyMarketRecord,
     SupplyType,
     ValidationError,
 )
@@ -41,7 +44,7 @@ SUPPLY_TYPE_REQUIRED_FIELDS = frozenset({"name", "symbol"})
 PRODUCTION_RULE_ALLOWED_FIELDS = frozenset({"name", "formula", "firm-types"})
 PRODUCTION_RULE_REQUIRED_FIELDS = frozenset({"name", "formula", "firm-types"})
 
-SAVE_ALLOWED_FIELDS = frozenset({"firms"})
+SAVE_ALLOWED_FIELDS = frozenset({"firms", "market"})
 SAVE_REQUIRED_FIELDS = frozenset({"firms"})
 
 FIRM_ALLOWED_FIELDS = frozenset(
@@ -51,6 +54,19 @@ FIRM_REQUIRED_FIELDS = frozenset({"name", "firm-type", "money", "supplies", "for
 
 FIRM_SUPPLY_ALLOWED_FIELDS = frozenset({"symbol", "count"})
 FIRM_SUPPLY_REQUIRED_FIELDS = frozenset({"symbol", "count"})
+
+MARKET_SUPPLY_ALLOWED_FIELDS = frozenset(
+    {"market-price", "buy-offers", "sell-offers", "buys", "sells"}
+)
+MARKET_SUPPLY_REQUIRED_FIELDS = frozenset(
+    {"market-price", "buy-offers", "sell-offers", "buys", "sells"}
+)
+
+MARKET_OFFER_ALLOWED_FIELDS = frozenset({"firm", "count", "price"})
+MARKET_OFFER_REQUIRED_FIELDS = frozenset({"firm", "count", "price"})
+
+MARKET_ACTION_ALLOWED_FIELDS = frozenset({"firm", "count"})
+MARKET_ACTION_REQUIRED_FIELDS = frozenset({"firm", "count"})
 
 
 def _load_json_file(path: Path) -> Any:
@@ -793,6 +809,284 @@ def _validate_firm_formulas(
     return tuple(formulas), []
 
 
+def _validate_market_offer_records(
+    value: Any,
+    prefix: str,
+    known_firm_names: set[str] | None,
+) -> tuple[tuple[MarketOfferRecord, ...] | None, list[str]]:
+    """Validate a list of market offer records ({firm, count, price})."""
+    if not isinstance(value, list):
+        return None, [f"{prefix}: must be a list, got {type(value).__name__}"]
+
+    errors: list[str] = []
+    records: list[MarketOfferRecord] = []
+
+    for idx, item in enumerate(value):
+        item_prefix = f"{prefix}[{idx}]"
+        if not isinstance(item, dict):
+            errors.append(
+                f"{item_prefix}: expected an object, got {type(item).__name__}"
+            )
+            continue
+
+        unknown = sorted(set(item.keys()) - MARKET_OFFER_ALLOWED_FIELDS)
+        if unknown:
+            errors.append(f"{item_prefix}: unexpected field(s): {', '.join(unknown)}")
+
+        missing = sorted(MARKET_OFFER_REQUIRED_FIELDS - set(item.keys()))
+        if missing:
+            errors.append(
+                f"{item_prefix}: missing required field(s): {', '.join(missing)}"
+            )
+
+        item_valid = not unknown and not missing
+
+        firm_name = item.get("firm")
+        if "firm" in item:
+            if not isinstance(firm_name, str) or not firm_name.strip():
+                errors.append(f"{item_prefix}.firm: must be a non-empty string")
+                item_valid = False
+            elif known_firm_names is not None and firm_name not in known_firm_names:
+                errors.append(
+                    f"{item_prefix}.firm: unknown firm {firm_name!r} (not in firms)"
+                )
+                item_valid = False
+
+        count = item.get("count")
+        if "count" in item:
+            if isinstance(count, bool) or not isinstance(count, int):
+                errors.append(
+                    f"{item_prefix}.count: must be an integer, got {type(count).__name__}"
+                )
+                item_valid = False
+            elif count <= 0:
+                errors.append(f"{item_prefix}.count: must be a positive integer")
+                item_valid = False
+
+        price = item.get("price")
+        price_dec: Decimal | None = None
+        if "price" in item:
+            if isinstance(price, bool) or not isinstance(price, (int, float)):
+                errors.append(
+                    f"{item_prefix}.price: must be a number, got {type(price).__name__}"
+                )
+                item_valid = False
+            elif not math.isfinite(price) or price <= 0:
+                errors.append(f"{item_prefix}.price: must be a finite positive number")
+                item_valid = False
+            else:
+                price_dec = Decimal(str(price))
+
+        if item_valid and price_dec is not None:
+            records.append(
+                MarketOfferRecord(firm=firm_name, count=count, price=price_dec)
+            )
+
+    if errors:
+        return None, errors
+    return tuple(records), []
+
+
+def _validate_market_action_records(
+    value: Any,
+    prefix: str,
+    known_firm_names: set[str] | None,
+) -> tuple[tuple[MarketActionRecord, ...] | None, list[str]]:
+    """Validate a list of market completed action records ({firm, count})."""
+    if not isinstance(value, list):
+        return None, [f"{prefix}: must be a list, got {type(value).__name__}"]
+
+    errors: list[str] = []
+    records: list[MarketActionRecord] = []
+
+    for idx, item in enumerate(value):
+        item_prefix = f"{prefix}[{idx}]"
+        if not isinstance(item, dict):
+            errors.append(
+                f"{item_prefix}: expected an object, got {type(item).__name__}"
+            )
+            continue
+
+        unknown = sorted(set(item.keys()) - MARKET_ACTION_ALLOWED_FIELDS)
+        if unknown:
+            errors.append(f"{item_prefix}: unexpected field(s): {', '.join(unknown)}")
+
+        missing = sorted(MARKET_ACTION_REQUIRED_FIELDS - set(item.keys()))
+        if missing:
+            errors.append(
+                f"{item_prefix}: missing required field(s): {', '.join(missing)}"
+            )
+
+        item_valid = not unknown and not missing
+
+        firm_name = item.get("firm")
+        if "firm" in item:
+            if not isinstance(firm_name, str) or not firm_name.strip():
+                errors.append(f"{item_prefix}.firm: must be a non-empty string")
+                item_valid = False
+            elif known_firm_names is not None and firm_name not in known_firm_names:
+                errors.append(
+                    f"{item_prefix}.firm: unknown firm {firm_name!r} (not in firms)"
+                )
+                item_valid = False
+
+        count = item.get("count")
+        if "count" in item:
+            if isinstance(count, bool) or not isinstance(count, int):
+                errors.append(
+                    f"{item_prefix}.count: must be an integer, got {type(count).__name__}"
+                )
+                item_valid = False
+            elif count <= 0:
+                errors.append(f"{item_prefix}.count: must be a positive integer")
+                item_valid = False
+
+        if item_valid:
+            records.append(MarketActionRecord(firm=firm_name, count=count))
+
+    if errors:
+        return None, errors
+    return tuple(records), []
+
+
+def _validate_market_section(
+    value: Any,
+    known_firm_names: set[str] | None,
+) -> tuple[MappingProxyType[str, SupplyMarketRecord] | None, list[str]]:
+    """Validate the optional top-level 'market' section of a save file."""
+    if not isinstance(value, dict):
+        return None, [f"market: must be an object, got {type(value).__name__}"]
+
+    errors: list[str] = []
+    records: dict[str, SupplyMarketRecord] = {}
+
+    for symbol, entry in value.items():
+        prefix = f"market.{symbol}"
+        if not isinstance(symbol, str) or not SYMBOL_PATTERN.match(symbol):
+            errors.append(
+                f"{prefix}: supply key {symbol!r} must start with a letter and contain "
+                f"only ASCII letters, digits, or underscores"
+            )
+            continue
+
+        if not isinstance(entry, dict):
+            errors.append(
+                f"{prefix}: expected an object, got {type(entry).__name__}"
+            )
+            continue
+
+        unknown = sorted(set(entry.keys()) - MARKET_SUPPLY_ALLOWED_FIELDS)
+        if unknown:
+            errors.append(f"{prefix}: unexpected field(s): {', '.join(unknown)}")
+
+        missing = sorted(MARKET_SUPPLY_REQUIRED_FIELDS - set(entry.keys()))
+        if missing:
+            errors.append(
+                f"{prefix}: missing required field(s): {', '.join(missing)}"
+            )
+
+        entry_valid = not unknown and not missing
+
+        market_price_dec: Decimal | None = None
+        if "market-price" in entry:
+            raw_price = entry["market-price"]
+            if raw_price is None:
+                market_price_dec = None
+            elif isinstance(raw_price, bool) or not isinstance(
+                raw_price, (int, float)
+            ):
+                errors.append(
+                    f"{prefix}.market-price: must be a positive number or null, "
+                    f"got {type(raw_price).__name__}"
+                )
+                entry_valid = False
+            elif not math.isfinite(raw_price) or raw_price <= 0:
+                errors.append(
+                    f"{prefix}.market-price: must be a finite positive number or null"
+                )
+                entry_valid = False
+            else:
+                market_price_dec = Decimal(str(raw_price))
+
+        buy_offers: tuple[MarketOfferRecord, ...] | None = None
+        if "buy-offers" in entry:
+            buy_offers, bo_errors = _validate_market_offer_records(
+                entry["buy-offers"], f"{prefix}.buy-offers", known_firm_names
+            )
+            if bo_errors:
+                errors.extend(bo_errors)
+                entry_valid = False
+
+        sell_offers: tuple[MarketOfferRecord, ...] | None = None
+        if "sell-offers" in entry:
+            sell_offers, so_errors = _validate_market_offer_records(
+                entry["sell-offers"], f"{prefix}.sell-offers", known_firm_names
+            )
+            if so_errors:
+                errors.extend(so_errors)
+                entry_valid = False
+
+        buys: tuple[MarketActionRecord, ...] | None = None
+        if "buys" in entry:
+            buys, b_errors = _validate_market_action_records(
+                entry["buys"], f"{prefix}.buys", known_firm_names
+            )
+            if b_errors:
+                errors.extend(b_errors)
+                entry_valid = False
+
+        sells: tuple[MarketActionRecord, ...] | None = None
+        if "sells" in entry:
+            sells, s_errors = _validate_market_action_records(
+                entry["sells"], f"{prefix}.sells", known_firm_names
+            )
+            if s_errors:
+                errors.extend(s_errors)
+                entry_valid = False
+
+        if (
+            entry_valid
+            and buy_offers is not None
+            and sell_offers is not None
+            and buys is not None
+            and sells is not None
+        ):
+            total_bought = sum(action.count for action in buys)
+            total_sold = sum(action.count for action in sells)
+            if market_price_dec is None and (buys or sells):
+                errors.append(
+                    f"{prefix}: buys and sells must be empty when market-price is null"
+                )
+                entry_valid = False
+            if total_bought != total_sold:
+                errors.append(
+                    f"{prefix}: total bought units ({total_bought}) does not equal "
+                    f"total sold units ({total_sold})"
+                )
+                entry_valid = False
+
+        if (
+            entry_valid
+            and buy_offers is not None
+            and sell_offers is not None
+            and buys is not None
+            and sells is not None
+        ):
+            records[symbol] = SupplyMarketRecord(
+                symbol=symbol,
+                market_price=market_price_dec,
+                buy_offers=buy_offers,
+                sell_offers=sell_offers,
+                buys=buys,
+                sells=sells,
+            )
+
+    if errors:
+        return None, errors
+
+    return MappingProxyType(records), []
+
+
 def validate_save(data: Any, *, source: str | None = None) -> SaveState:
     """Validate parsed JSON data against the save file schema in README.md."""
     if not isinstance(data, dict):
@@ -936,10 +1230,19 @@ def validate_save(data: Any, *, source: str | None = None) -> SaveState:
                 )
             )
 
+    market_records: MappingProxyType[str, SupplyMarketRecord] | None = None
+    if "market" in data:
+        known_firm_names = set(seen_names.keys()) if not errors else None
+        market_records, market_errors = _validate_market_section(
+            data["market"], known_firm_names
+        )
+        if market_errors:
+            errors.extend(market_errors)
+
     if errors:
         raise ValidationError(errors, source=source)
 
-    return SaveState(firms=tuple(firms))
+    return SaveState(firms=tuple(firms), market=market_records)
 
 
 def validate_save_references(
@@ -1005,6 +1308,35 @@ def validate_save_references(
                     f"in sell-offer {offer.raw!r} (not in SupplyTypes.json)"
                 )
 
+    if save_state.market is not None:
+        known_firm_names = {firm.name for firm in save_state.firms}
+        for symbol, record in save_state.market.items():
+            if symbol not in known_supplies:
+                errors.append(
+                    f"Market {symbol!r}: undefined supply symbol {symbol!r} "
+                    f"(not in SupplyTypes.json)"
+                )
+            for offer_rec in record.buy_offers:
+                if offer_rec.firm not in known_firm_names:
+                    errors.append(
+                        f"Market {symbol!r}: unknown firm {offer_rec.firm!r} in buy-offers"
+                    )
+            for offer_rec in record.sell_offers:
+                if offer_rec.firm not in known_firm_names:
+                    errors.append(
+                        f"Market {symbol!r}: unknown firm {offer_rec.firm!r} in sell-offers"
+                    )
+            for action_rec in record.buys:
+                if action_rec.firm not in known_firm_names:
+                    errors.append(
+                        f"Market {symbol!r}: unknown firm {action_rec.firm!r} in buys"
+                    )
+            for action_rec in record.sells:
+                if action_rec.firm not in known_firm_names:
+                    errors.append(
+                        f"Market {symbol!r}: unknown firm {action_rec.firm!r} in sells"
+                    )
+
     if errors:
         raise ValidationError(errors, source=source)
 
@@ -1043,7 +1375,43 @@ def save_state_to_dict(save_state: SaveState) -> dict[str, Any]:
             entry["buy-offers"] = [offer.raw for offer in firm.buy_offers]
         entry["formulas"] = list(firm.formulas)
         firms_data.append(entry)
-    return {"firms": firms_data}
+    result: dict[str, Any] = {"firms": firms_data}
+    if save_state.market is not None:
+        market_data: dict[str, Any] = {}
+        for symbol, record in save_state.market.items():
+            market_data[symbol] = {
+                "market-price": (
+                    None
+                    if record.market_price is None
+                    else float(record.market_price)
+                ),
+                "buy-offers": [
+                    {
+                        "firm": offer.firm,
+                        "count": offer.count,
+                        "price": float(offer.price),
+                    }
+                    for offer in record.buy_offers
+                ],
+                "sell-offers": [
+                    {
+                        "firm": offer.firm,
+                        "count": offer.count,
+                        "price": float(offer.price),
+                    }
+                    for offer in record.sell_offers
+                ],
+                "buys": [
+                    {"firm": action.firm, "count": action.count}
+                    for action in record.buys
+                ],
+                "sells": [
+                    {"firm": action.firm, "count": action.count}
+                    for action in record.sells
+                ],
+            }
+        result["market"] = market_data
+    return result
 
 
 def write_save(save_state: SaveState, path: str | Path) -> None:

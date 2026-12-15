@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://cityprog3.local/schemas/save.schema.json",
     "title": "CityProg3 Save File",
-    "description": "Complete serialized state of a single CityProg3 economic simulation instance. A save file contains the ordered list of all firms participating in the economy, including each firm's cash balance, current inventory of supplies, production formulas to evaluate during the Production Phase, and standing buy/sell offers evaluated during the Market Phase. Firm order in the `firms` array is semantically significant: when orders at the clearing market price are only partially fulfilled during the Market Phase, ties are broken in the order firms appear in this file. Cross-file integrity constraints (checked against `definitions/SupplyTypes.json`, `definitions/firm-types.json`, and `definitions/ProductionRules.json`) require that every referenced firm type, supply symbol, and production rule name be defined and compatible.",
+    "description": "Complete serialized state of a single CityProg3 economic simulation instance. A save file contains the ordered list of all firms participating in the economy (`firms`), plus an optional `market` summary capturing the offers, clearing prices, and completed trades from the most recent Market Phase run. Firm order in the `firms` array is semantically significant: when orders at the clearing market price are only partially fulfilled during the Market Phase, ties are broken in the order firms appear in this file. Cross-file integrity constraints (checked against `definitions/SupplyTypes.json`, `definitions/firm-types.json`, and `definitions/ProductionRules.json`) require that every referenced firm type, supply symbol, and production rule name be defined and compatible.",
     "type": "object",
     "required": [
         "firms"
@@ -16,6 +16,10 @@
             "items": {
                 "$ref": "#/$defs/Firm"
             }
+        },
+        "market": {
+            "$ref": "#/$defs/MarketSummary"
+        }
     },
     "$defs": {
         "Firm": {
@@ -279,6 +283,306 @@
                 "10FOOD@4/5",
                 "GRAIN@2/0",
                 "FOOD@6/10"
+            ]
+        },
+        "MarketSummary": {
+            "title": "Most Recent Market Phase Summary",
+            "description": "Optional summary of the most recent Market Phase run, keyed by supply type symbol (in `definitions/SupplyTypes.json` evaluation order). Each key must match a `symbol` defined in `definitions/SupplyTypes.json`. Supply types with at least one firm buy or sell offer during the phase are recorded here; supply types with no offers may be omitted. Omitted from save files before any Market Phase has been run, and preserved across subsequent Production Phases until the next Market Phase replaces it.",
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+                "^[A-Za-z][A-Za-z0-9_]*$": {
+                    "$ref": "#/$defs/SupplyMarketRecord"
+                }
+            },
+            "examples": [
+                {
+                    "LAB": {
+                        "market-price": 10.0,
+                        "buy-offers": [
+                            {
+                                "firm": "farm1",
+                                "count": 1,
+                                "price": 14.0
+                            },
+                            {
+                                "firm": "farm1",
+                                "count": 1,
+                                "price": 10.0
+                            }
+                        ],
+                        "sell-offers": [
+                            {
+                                "firm": "workers",
+                                "count": 15,
+                                "price": 10.0
+                            }
+                        ],
+                        "buys": [
+                            {
+                                "firm": "farm1",
+                                "count": 1
+                            },
+                            {
+                                "firm": "farm1",
+                                "count": 1
+                            }
+                        ],
+                        "sells": [
+                            {
+                                "firm": "workers",
+                                "count": 2
+                            }
+                        ]
+                    },
+                    "GRAIN": {
+                        "market-price": null,
+                        "buy-offers": [
+                            {
+                                "firm": "Westons",
+                                "count": 30,
+                                "price": 2.1
+                            }
+                        ],
+                        "sell-offers": [],
+                        "buys": [],
+                        "sells": []
+                    }
+                }
+            ]
+        },
+        "SupplyMarketRecord": {
+            "title": "Supply Market Record",
+            "description": "Complete record of firm buy/sell offers, clearing market price, and executed buy/sell transfers for a single supply type during the most recent Market Phase. If no trade cleared, `market-price` is `null` and both `buys` and `sells` must be empty. Whenever trades occurred, the sum of `count` across `buys` must equal the sum of `count` across `sells`, and every `firm` name must correspond to a firm defined in the root `firms` array.",
+            "type": "object",
+            "required": [
+                "market-price",
+                "buy-offers",
+                "sell-offers",
+                "buys",
+                "sells"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "market-price": {
+                    "title": "Clearing Market Price",
+                    "description": "Uniform equilibrium unit price established for this supply type during the Market Phase, or `null` if no units were transferred.",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "examples": [
+                        10.0,
+                        2.1,
+                        null
+                    ]
+                },
+                "buy-offers": {
+                    "title": "Firm Buy Offers",
+                    "description": "Complete ordered list of concrete firm buy orders established for this supply type (after applying money, offer count, and `/<max_stock>` caps).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/MarketOfferRecord"
+                    },
+                    "examples": [
+                        [
+                            {
+                                "firm": "farm1",
+                                "count": 2,
+                                "price": 14.0
+                            }
+                        ],
+                        []
+                    ]
+                },
+                "sell-offers": {
+                    "title": "Firm Sell Offers",
+                    "description": "Complete ordered list of concrete firm sell orders established for this supply type (after applying stock, offer count, and `/<minimum>` caps).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/MarketOfferRecord"
+                    },
+                    "examples": [
+                        [
+                            {
+                                "firm": "workers",
+                                "count": 15,
+                                "price": 10.0
+                            }
+                        ],
+                        []
+                    ]
+                },
+                "buys": {
+                    "title": "Completed Buy Actions",
+                    "description": "Ordered list of actual purchase transactions executed at `market-price` during this Market Phase.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/MarketActionRecord"
+                    },
+                    "examples": [
+                        [
+                            {
+                                "firm": "farm1",
+                                "count": 2
+                            }
+                        ],
+                        []
+                    ]
+                },
+                "sells": {
+                    "title": "Completed Sell Actions",
+                    "description": "Ordered list of actual sale transactions executed at `market-price` during this Market Phase.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/MarketActionRecord"
+                    },
+                    "examples": [
+                        [
+                            {
+                                "firm": "workers",
+                                "count": 2
+                            }
+                        ],
+                        []
+                    ]
+                }
+            },
+            "examples": [
+                {
+                    "market-price": 2.1,
+                    "buy-offers": [
+                        {
+                            "firm": "Westons",
+                            "count": 30,
+                            "price": 2.1
+                        }
+                    ],
+                    "sell-offers": [
+                        {
+                            "firm": "farm1",
+                            "count": 10,
+                            "price": 2.0
+                        },
+                        {
+                            "firm": "farm2",
+                            "count": 10,
+                            "price": 2.0
+                        }
+                    ],
+                    "buys": [
+                        {
+                            "firm": "Westons",
+                            "count": 20
+                        }
+                    ],
+                    "sells": [
+                        {
+                            "firm": "farm1",
+                            "count": 10
+                        },
+                        {
+                            "firm": "farm2",
+                            "count": 10
+                        }
+                    ]
+                }
+            ]
+        },
+        "MarketOfferRecord": {
+            "title": "Market Firm Offer Record",
+            "description": "A single concrete firm buy or sell order established during the Market Phase, recording the offering firm's name, capped unit count, and offer limit price.",
+            "type": "object",
+            "required": [
+                "firm",
+                "count",
+                "price"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "firm": {
+                    "title": "Firm Name",
+                    "description": "Name of the firm that placed this offer. Must match a firm `name` in the root `firms` array.",
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^.*\\S.*$",
+                    "examples": [
+                        "workers",
+                        "farm1",
+                        "Westons"
+                    ]
+                },
+                "count": {
+                    "title": "Offered Unit Count",
+                    "description": "Positive integer number of units offered to buy or sell in this concrete firm order.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "examples": [
+                        1,
+                        10,
+                        30
+                    ]
+                },
+                "price": {
+                    "title": "Offer Limit Price",
+                    "description": "Strictly positive unit price offered (maximum buy price or minimum sell price).",
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "examples": [
+                        1.2,
+                        2.1,
+                        10.0
+                    ]
+                }
+            },
+            "examples": [
+                {
+                    "firm": "workers",
+                    "count": 15,
+                    "price": 10.0
+                }
+            ]
+        },
+        "MarketActionRecord": {
+            "title": "Market Completed Action Record",
+            "description": "A single buy or sell transfer that actually executed at the supply's `market-price` during the Market Phase, recording the firm name and the number of units transferred.",
+            "type": "object",
+            "required": [
+                "firm",
+                "count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "firm": {
+                    "title": "Firm Name",
+                    "description": "Name of the firm that bought or sold units. Must match a firm `name` in the root `firms` array.",
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^.*\\S.*$",
+                    "examples": [
+                        "workers",
+                        "farm1",
+                        "Westons"
+                    ]
+                },
+                "count": {
+                    "title": "Transferred Unit Count",
+                    "description": "Positive integer number of units actually bought or sold in this action.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "examples": [
+                        1,
+                        10,
+                        20
+                    ]
+                }
+            },
+            "examples": [
+                {
+                    "firm": "Westons",
+                    "count": 20
+                }
             ]
         }
     }

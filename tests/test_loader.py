@@ -15,9 +15,12 @@ from cityprog3 import (
     Definitions,
     Firm,
     FirmFormula,
+    MarketActionRecord,
+    MarketOfferRecord,
     Offer,
     ProductionRule,
     SaveState,
+    SupplyMarketRecord,
     SupplyType,
     ValidationError,
     find_undefined_firm_types,
@@ -628,6 +631,93 @@ class SaveFileValidationTests(unittest.TestCase):
 
         with self.assertRaises(ValidationError):
             load_save(INVALID_DIR / "save_bad_offer_references.json", definitions=defs)
+
+    def test_rejects_bad_market_section_fixture(self) -> None:
+        with self.assertRaises(ValidationError) as ctx:
+            load_save(INVALID_DIR / "save_bad_market_section.json")
+        joined = "\n".join(ctx.exception.errors)
+        self.assertIn("market.1BAD: supply key '1BAD'", joined)
+        self.assertIn("market.LAB: unexpected field(s): extra", joined)
+        self.assertIn("market.LAB.market-price: must be a finite positive number or null", joined)
+        self.assertIn("unknown firm 'ghost'", joined)
+        self.assertIn("market.LAB.buy-offers[0].count: must be a positive integer", joined)
+        self.assertIn("market.LAB.buy-offers[0].price: must be a finite positive number", joined)
+        self.assertIn("market.LAB.sell-offers: must be a list", joined)
+        self.assertIn("market.LAB.buys[0].count: must be an integer", joined)
+        self.assertIn("market.FOOD: buys and sells must be empty when market-price is null", joined)
+        self.assertIn("market.FOOD: total bought units (2) does not equal total sold units (1)", joined)
+
+    def test_validates_market_section_references(self) -> None:
+        defs = load_definitions(VALID_DIR, check_references=True)
+        valid_save = validate_save(
+            {
+                "firms": [
+                    {
+                        "name": "workers",
+                        "firm-type": "workers",
+                        "money": 100.0,
+                        "supplies": [],
+                        "formulas": [],
+                    }
+                ],
+                "market": {
+                    "LAB": {
+                        "market-price": 10.0,
+                        "buy-offers": [{"firm": "workers", "count": 2, "price": 10.0}],
+                        "sell-offers": [{"firm": "workers", "count": 2, "price": 10.0}],
+                        "buys": [{"firm": "workers", "count": 2}],
+                        "sells": [{"firm": "workers", "count": 2}],
+                    },
+                    "FOOD": {
+                        "market-price": None,
+                        "buy-offers": [{"firm": "workers", "count": 5, "price": 3.0}],
+                        "sell-offers": [],
+                        "buys": [],
+                        "sells": [],
+                    },
+                },
+            }
+        )
+        validate_save_references(valid_save, defs)
+        assert valid_save.market is not None
+        self.assertEqual(
+            valid_save.market["LAB"],
+            SupplyMarketRecord(
+                symbol="LAB",
+                market_price=Decimal("10.0"),
+                buy_offers=(MarketOfferRecord("workers", 2, Decimal("10.0")),),
+                sell_offers=(MarketOfferRecord("workers", 2, Decimal("10.0")),),
+                buys=(MarketActionRecord("workers", 2),),
+                sells=(MarketActionRecord("workers", 2),),
+            ),
+        )
+        self.assertIsNone(valid_save.market["FOOD"].market_price)
+
+        bad_supply_save = validate_save(
+            {
+                "firms": [
+                    {
+                        "name": "workers",
+                        "firm-type": "workers",
+                        "money": 100.0,
+                        "supplies": [],
+                        "formulas": [],
+                    }
+                ],
+                "market": {
+                    "UNOBTAINIUM": {
+                        "market-price": None,
+                        "buy-offers": [],
+                        "sell-offers": [],
+                        "buys": [],
+                        "sells": [],
+                    }
+                },
+            }
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            validate_save_references(bad_supply_save, defs)
+        self.assertIn("undefined supply symbol 'UNOBTAINIUM'", str(ctx.exception))
 
     def test_missing_file_raises_file_not_found(self) -> None:
         with self.assertRaises(FileNotFoundError):

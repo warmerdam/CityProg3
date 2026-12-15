@@ -16,7 +16,10 @@ import pytest
 from cityprog3 import (
     Firm,
     FirmOrder,
+    MarketActionRecord,
+    MarketOfferRecord,
     SaveState,
+    SupplyMarketRecord,
     ValidationError,
     build_firm_buy_orders,
     build_firm_sell_orders,
@@ -26,8 +29,10 @@ from cityprog3 import (
     load_save,
     parse_offer,
     run_market_phase,
+    run_production_phase,
     validate_save,
     validate_save_references,
+    write_save,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -597,3 +602,90 @@ def test_sell_offer_minimum_stock_limits_firm_orders_and_market_trades(
         check=False,
     )
     assert validated.returncode == 0, validated.stderr
+
+
+def test_market_phase_records_market_section_in_save_file(tmp_path: Path) -> None:
+    defs = load_definitions(MARKET_TESTDATA_DIR)
+    save = load_save(MARKET_TESTDATA_DIR / "save.json", definitions=defs)
+    assert save.market is None
+
+    result = evaluate_market_phase(save, defs)
+    market = result.save_state.market
+    assert market is not None
+
+    # Active supply types appear in SupplyTypes.json order; inactive POP is omitted
+    assert list(market.keys()) == ["LAB", "GRAIN", "FOOD", "I"]
+
+    assert market["GRAIN"] == SupplyMarketRecord(
+        symbol="GRAIN",
+        market_price=Decimal("2.1"),
+        buy_offers=(MarketOfferRecord("miller", 30, Decimal("2.1")),),
+        sell_offers=(
+            MarketOfferRecord("farm1", 10, Decimal("2")),
+            MarketOfferRecord("farm2", 10, Decimal("2")),
+        ),
+        buys=(MarketActionRecord("miller", 20),),
+        sells=(
+            MarketActionRecord("farm1", 10),
+            MarketActionRecord("farm2", 10),
+        ),
+    )
+    assert market["LAB"].market_price == Decimal("10")
+    assert market["LAB"].sells == (MarketActionRecord("workers", 3),)
+    assert market["LAB"].buys == (
+        MarketActionRecord("farm1", 2),
+        MarketActionRecord("farm2", 1),
+    )
+
+    # Round-trip through JSON save file preserves top-level 'market' parallel to 'firms'
+    out_path = tmp_path / "after_market.json"
+    write_save(result.save_state, out_path)
+    raw = json.loads(out_path.read_text(encoding="utf-8"))
+    assert set(raw.keys()) == {"firms", "market"}
+    assert raw["market"]["GRAIN"]["market-price"] == 2.1
+    assert raw["market"]["GRAIN"]["buys"] == [{"firm": "miller", "count": 20}]
+    assert raw["market"]["GRAIN"]["sells"] == [
+        {"firm": "farm1", "count": 10},
+        {"firm": "farm2", "count": 10},
+    ]
+
+    reloaded = load_save(out_path, definitions=defs)
+    assert reloaded == result.save_state
+
+    # Untraded supply with non-overlapping offers is still recorded with market-price null
+    no_trade_state = SaveState(
+        firms=(
+            Firm(
+                name="seller",
+                firm_type="farm",
+                money=0.0,
+                supplies=MappingProxyType({"GRAIN": 5}),
+                formulas=(),
+                sell_offers=(parse_offer("5GRAIN@10"),),
+            ),
+            Firm(
+                name="buyer",
+                firm_type="industrial",
+                money=50.0,
+                supplies=MappingProxyType({}),
+                formulas=(),
+                buy_offers=(parse_offer("5GRAIN@2"),),
+            ),
+        )
+    )
+    no_trade_out = run_market_phase(no_trade_state, defs)
+    assert no_trade_out.market is not None
+    assert list(no_trade_out.market.keys()) == ["GRAIN"]
+    assert no_trade_out.market["GRAIN"].market_price is None
+    assert no_trade_out.market["GRAIN"].buy_offers == (
+        MarketOfferRecord("buyer", 5, Decimal("2")),
+    )
+    assert no_trade_out.market["GRAIN"].sell_offers == (
+        MarketOfferRecord("seller", 5, Decimal("10")),
+    )
+    assert no_trade_out.market["GRAIN"].buys == ()
+    assert no_trade_out.market["GRAIN"].sells == ()
+
+    # Subsequent production phase preserves the most recent market section
+    after_prod = run_production_phase(result.save_state, defs)
+    assert after_prod.market == result.save_state.market

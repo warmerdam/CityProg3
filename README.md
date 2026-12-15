@@ -127,6 +127,11 @@ algorithm.
    market phase is added back to each firm (so sales proceeds cannot be used to
    purchase supplies in the same market phase).
 
+ - The market phase records a `market` summary section in the output save file
+   (parallel to `firms`, see `schemas/save.schema.json`) capturing each active
+   supply type's firm buy and sell offers, clearing market price, and completed
+   buy and sell transfers.
+
 To run a market phase on a save file (reporting market prices and units transferred,
 with `-v`/`--verbose` to list every buy and sell operation):
 

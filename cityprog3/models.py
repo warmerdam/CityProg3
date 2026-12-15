@@ -127,10 +127,40 @@ class Firm:
 
 
 @dataclass(frozen=True)
+class MarketOfferRecord:
+    """A concrete firm buy or sell offer recorded in a save file's market section."""
+
+    firm: str
+    count: int
+    price: Decimal
+
+
+@dataclass(frozen=True)
+class MarketActionRecord:
+    """A completed buy or sell transfer recorded in a save file's market section."""
+
+    firm: str
+    count: int
+
+
+@dataclass(frozen=True)
+class SupplyMarketRecord:
+    """Recorded market phase summary for a single supply type in a save file."""
+
+    symbol: str
+    market_price: Decimal | None
+    buy_offers: tuple[MarketOfferRecord, ...]
+    sell_offers: tuple[MarketOfferRecord, ...]
+    buys: tuple[MarketActionRecord, ...]
+    sells: tuple[MarketActionRecord, ...]
+
+
+@dataclass(frozen=True)
 class SaveState:
     """Validated state loaded from a CityProg3 save file."""
 
     firms: tuple[Firm, ...]
+    market: Mapping[str, SupplyMarketRecord] | None = None
 
     @property
     def firms_by_name(self) -> dict[str, Firm]:

@@ -154,4 +154,4 @@ def run_production_phase(
         apply_firm_production(firm, definitions, rng=phase_rng)
         for firm in save_state.firms
     )
-    return SaveState(firms=updated_firms)
+    return SaveState(firms=updated_firms, market=save_state.market)

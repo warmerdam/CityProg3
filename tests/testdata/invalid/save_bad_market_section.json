@@ -1,0 +1,33 @@
+{
+    "firms": [
+        {
+            "name": "workers",
+            "firm-type": "workers",
+            "money": 100.0,
+            "supplies": [],
+            "formulas": []
+        }
+    ],
+    "market": {
+        "1BAD": {},
+        "LAB": {
+            "market-price": 0,
+            "buy-offers": [
+                {"firm": "ghost", "count": 0, "price": -1}
+            ],
+            "sell-offers": "not-a-list",
+            "buys": [
+                {"firm": "workers", "count": 1.5}
+            ],
+            "sells": [],
+            "extra": true
+        },
+        "FOOD": {
+            "market-price": null,
+            "buy-offers": [],
+            "sell-offers": [],
+            "buys": [{"firm": "workers", "count": 2}],
+            "sells": [{"firm": "workers", "count": 1}]
+        }
+    }
+}

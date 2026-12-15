@@ -8,7 +8,14 @@ from types import MappingProxyType
 from typing import Literal, Mapping, Sequence
 
 from .loader import validate_save_references
-from .models import Definitions, Firm, SaveState
+from .models import (
+    Definitions,
+    Firm,
+    MarketActionRecord,
+    MarketOfferRecord,
+    SaveState,
+    SupplyMarketRecord,
+)
 
 
 @dataclass(frozen=True)
@@ -366,8 +373,46 @@ def evaluate_market_phase(
         for idx, firm in enumerate(firms)
     )
 
+    market_records: dict[str, SupplyMarketRecord] = {}
+    for sr in supply_results:
+        if not sr.buy_orders and not sr.sell_orders:
+            continue
+        market_records[sr.symbol] = SupplyMarketRecord(
+            symbol=sr.symbol,
+            market_price=sr.market_price,
+            buy_offers=tuple(
+                MarketOfferRecord(
+                    firm=order.firm_name,
+                    count=order.count,
+                    price=order.price,
+                )
+                for order in sr.buy_orders
+            ),
+            sell_offers=tuple(
+                MarketOfferRecord(
+                    firm=order.firm_name,
+                    count=order.count,
+                    price=order.price,
+                )
+                for order in sr.sell_orders
+            ),
+            buys=tuple(
+                MarketActionRecord(firm=trade.firm_name, count=trade.count)
+                for trade in sr.trades
+                if trade.side == "buy"
+            ),
+            sells=tuple(
+                MarketActionRecord(firm=trade.firm_name, count=trade.count)
+                for trade in sr.trades
+                if trade.side == "sell"
+            ),
+        )
+
     return MarketPhaseResult(
-        save_state=SaveState(firms=updated_firms),
+        save_state=SaveState(
+            firms=updated_firms,
+            market=MappingProxyType(market_records),
+        ),
         supply_results=tuple(supply_results),
     )
 
