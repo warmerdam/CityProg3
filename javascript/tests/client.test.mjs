@@ -285,6 +285,8 @@ test('render produces firm list, single-firm view, market view, and escapes HTML
   assert.ok(firmHtml.includes('10GRAIN@2.5/50'));
   assert.ok(firmHtml.includes('5CP@4/1'));
   assert.ok(firmHtml.includes('make-consumer-products'));
+  assert.ok(!firmHtml.includes('Consumes:'));
+  assert.ok(!firmHtml.includes('Produces:'));
   assert.ok(firmHtml.includes('Recent Market Phase Activity'));
 
   // Market view

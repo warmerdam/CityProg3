@@ -1153,6 +1153,10 @@ html, body {
   margin-bottom: 8px;
 }
 
+.formula-eq:last-child {
+  margin-bottom: 0;
+}
+
 .formula-term {
   display: inline-flex;
   align-items: center;

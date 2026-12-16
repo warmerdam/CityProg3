@@ -782,24 +782,6 @@
             } else if (step.status === 'ready') {
               cardClass += ' formula-card--ready';
               statusBadge = `<span class="badge badge-ok">Preview: runs ${formatInt(step.iterations)}&times;${step.cappedByMax ? ` (capped at *${ff.maxIterations})` : ''}</span>`;
-              const consumedText = step.consumed
-                .map((c) => `${formatInt(c.count)}${c.symbol}`)
-                .join(' + ');
-              const producedText =
-                step.produced.length > 0
-                  ? step.produced
-                      .map(
-                        (p) =>
-                          `${formatNumber(p.count)}${p.symbol}${p.isGold ? ' (&rarr; money)' : ''}`
-                      )
-                      .join(' + ')
-                  : 'none';
-              dryRunRow = `
-                <div class="formula-dryrun">
-                  <span>Consumes: <strong class="mono">${escapeHtml(consumedText)}</strong></span>
-                  <span>Produces: <strong class="mono">${producedText}</strong></span>
-                </div>
-              `;
             } else {
               cardClass += ' formula-card--blocked';
               statusBadge = `<span class="badge badge-neutral">Preview: 0&times; (blocked by ${escapeHtml(step.limitingSymbols.join(', '))})</span>`;
