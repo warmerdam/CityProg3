@@ -764,6 +764,33 @@ html, body {
   border-bottom: none;
 }
 
+.data-table--compact td {
+  padding: 4px 14px;
+  border-bottom: none;
+  vertical-align: middle;
+}
+
+.data-table--compact tbody tr:first-child td {
+  padding-top: 8px;
+}
+
+.data-table--compact tbody tr:last-child td {
+  padding-bottom: 8px;
+}
+
+.data-table--compact tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+.row-highlighted {
+  background: var(--accent-soft);
+  scroll-margin-top: 130px;
+}
+
+.row-highlighted td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
 .firm-row {
   cursor: pointer;
   transition: background 0.12s ease;
@@ -961,6 +988,16 @@ html, body {
   color: #1e293b;
 }
 
+.symbol-tag--link {
+  cursor: pointer;
+}
+
+.symbol-tag--link:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 /* Single-Firm View */
 .firm-nav-bar {
   display: flex;
@@ -989,15 +1026,14 @@ html, body {
 
 .firm-hero-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
 }
 
 .firm-hero-title {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 24px;
   letter-spacing: -0.02em;
   display: flex;
@@ -1006,13 +1042,36 @@ html, body {
   flex-wrap: wrap;
 }
 
-.firm-hero-meta {
+.firm-hero-metrics {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: stretch;
+  gap: 12px;
   flex-wrap: wrap;
-  font-size: 13px;
-  color: var(--text-secondary);
+}
+
+.firm-hero-metric {
+  text-align: right;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  min-width: 170px;
+}
+
+.firm-hero-metric__label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.firm-hero-metric__val {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 
 .firm-hero-money {
@@ -1068,6 +1127,7 @@ html, body {
 .two-col-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 18px;
 }
 
@@ -1075,6 +1135,42 @@ html, body {
   .two-col-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.offer-code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.offer-part-count {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.offer-part-symbol {
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.offer-part-sep {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.offer-part-price {
+  color: var(--green-bright);
+  font-weight: 700;
+}
+
+.offer-part-limit {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.offer-part-error {
+  color: var(--red);
+  font-weight: 600;
 }
 
 .offer-note {
@@ -1090,6 +1186,10 @@ html, body {
 
 .row-muted {
   opacity: 0.65;
+}
+
+.price-estimated {
+  font-style: italic;
 }
 
 /* Formula Cards */
@@ -1368,8 +1468,13 @@ html, body {
     padding-right: 14px;
   }
 
+  .firm-hero-metrics {
+    width: 100%;
+  }
+
+  .firm-hero-metric,
   .firm-hero-money {
     text-align: left;
-    width: 100%;
+    flex: 1 1 160px;
   }
 }

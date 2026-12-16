@@ -40,6 +40,7 @@
       supplySortBy: 'save-order', // 'save-order' | 'def-order' | 'symbol' | 'count'
       defSearch: '',
       defRuleFirmTypeFilter: 'all',
+      highlightedSupplySymbol: null,
       validationOpen: false,
 
       // Notifications / recent load feedback

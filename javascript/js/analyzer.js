@@ -172,18 +172,181 @@
     };
   }
 
-  function computeFirmSummary(firm, save) {
+  function computeSupplyPriceMap(save, productionRules) {
+    const priceMap = new Map();
+    if (!save) {
+      return priceMap;
+    }
+
+    // Tier 1: Direct clearing market prices from save.market
+    if (save.market) {
+      for (const [symbol, rec] of Object.entries(save.market)) {
+        if (
+          rec.marketPrice !== null &&
+          typeof rec.marketPrice === 'number' &&
+          Number.isFinite(rec.marketPrice) &&
+          rec.marketPrice > 0
+        ) {
+          priceMap.set(symbol, {
+            symbol,
+            price: rec.marketPrice,
+            source: 'market',
+            isEstimated: false,
+            detail: 'Last market clearing price',
+          });
+        }
+      }
+    }
+
+    // Tier 2: Production formulas with known prices for consumed inputs (ignoring non-consumed inputs)
+    if (Array.isArray(productionRules) && productionRules.length > 0) {
+      const eligibleRules = [];
+      for (const rule of productionRules) {
+        if (!rule || !rule.formula || !rule.formula.ok) continue;
+        const consumedInputs = [];
+        const netOutputs = [];
+        for (const sym of rule.formula.symbols) {
+          const inp = rule.formula.inputMap.get(sym) || 0;
+          const out = rule.formula.outputMap.get(sym) || 0;
+          const net = Math.round((out - inp) * 1e9) / 1e9;
+          if (net < 0) {
+            consumedInputs.push({ symbol: sym, count: -net });
+          } else if (net > 0) {
+            netOutputs.push({ symbol: sym, count: net });
+          }
+        }
+        // Practical formula valuation: single net output (not GOLD) and at least one consumed input
+        if (
+          netOutputs.length === 1 &&
+          netOutputs[0].symbol !== 'GOLD' &&
+          consumedInputs.length > 0
+        ) {
+          eligibleRules.push({
+            rule,
+            targetSymbol: netOutputs[0].symbol,
+            outputCount: netOutputs[0].count,
+            consumedInputs,
+          });
+        }
+      }
+
+      // Fixed-point passes: pass 1 resolves directly from market prices, subsequent passes propagate
+      for (let pass = 0; pass < eligibleRules.length; pass += 1) {
+        const candidates = new Map();
+        for (const item of eligibleRules) {
+          if (priceMap.has(item.targetSymbol)) continue;
+
+          let totalCost = 0;
+          let allKnown = true;
+          for (const ci of item.consumedInputs) {
+            if (ci.symbol === 'GOLD') {
+              totalCost += ci.count * 1.0;
+            } else {
+              const entry = priceMap.get(ci.symbol);
+              if (!entry || entry.price <= 0) {
+                allKnown = false;
+                break;
+              }
+              totalCost += ci.count * entry.price;
+            }
+          }
+
+          if (!allKnown || totalCost <= 0) continue;
+
+          const unitCost = Math.round((totalCost / item.outputCount) * 1e9) / 1e9;
+          const prev = candidates.get(item.targetSymbol);
+          if (!prev || unitCost < prev.price) {
+            const consumedDesc = item.consumedInputs
+              .map((ci) => `${ci.count}${ci.symbol}`)
+              .join(' + ');
+            candidates.set(item.targetSymbol, {
+              symbol: item.targetSymbol,
+              price: unitCost,
+              source: 'formula',
+              isEstimated: true,
+              ruleName: item.rule.name,
+              detail: `Estimated from formula "${item.rule.name}" (consumed: ${consumedDesc})`,
+            });
+          }
+        }
+
+        if (candidates.size === 0) break;
+        for (const [sym, entry] of candidates.entries()) {
+          priceMap.set(sym, entry);
+        }
+      }
+    }
+
+    // Tier 3: Lowest market offer made for the supply
+    if (save.market) {
+      for (const [symbol, rec] of Object.entries(save.market)) {
+        if (priceMap.has(symbol)) continue;
+        let lowest = Infinity;
+        for (const o of rec.buyOffers) {
+          if (typeof o.price === 'number' && o.price > 0 && o.price < lowest) {
+            lowest = o.price;
+          }
+        }
+        for (const o of rec.sellOffers) {
+          if (typeof o.price === 'number' && o.price > 0 && o.price < lowest) {
+            lowest = o.price;
+          }
+        }
+        if (Number.isFinite(lowest)) {
+          priceMap.set(symbol, {
+            symbol,
+            price: lowest,
+            source: 'offer',
+            isEstimated: true,
+            detail: 'Estimated from lowest market offer',
+          });
+        }
+      }
+    } else if (Array.isArray(save.firms)) {
+      const lowestBySymbol = new Map();
+      for (const firm of save.firms) {
+        for (const list of [firm.buyOffers, firm.sellOffers]) {
+          for (const o of list) {
+            if (!o.ok || !o.symbol || !(o.price > 0)) continue;
+            const prev = lowestBySymbol.get(o.symbol);
+            if (prev === undefined || o.price < prev) {
+              lowestBySymbol.set(o.symbol, o.price);
+            }
+          }
+        }
+      }
+      for (const [symbol, lowest] of lowestBySymbol.entries()) {
+        if (!priceMap.has(symbol)) {
+          priceMap.set(symbol, {
+            symbol,
+            price: lowest,
+            source: 'offer',
+            isEstimated: true,
+            detail: 'Estimated from lowest firm offer',
+          });
+        }
+      }
+    }
+
+    return priceMap;
+  }
+
+  function computeFirmSummary(firm, save, productionRules, precomputedPriceMap) {
     const distinctSupplies = firm.supplies.length;
     const totalSupplyUnits = firm.supplies.reduce((acc, s) => acc + s.count, 0);
+    const priceMap =
+      precomputedPriceMap || computeSupplyPriceMap(save, productionRules);
 
     let estimatedInventoryValue = 0;
     let pricedSupplyCount = 0;
-    if (save && save.market) {
-      for (const sup of firm.supplies) {
-        const rec = save.market[sup.symbol];
-        if (rec && rec.marketPrice !== null && sup.count > 0) {
-          estimatedInventoryValue += sup.count * rec.marketPrice;
-          pricedSupplyCount += 1;
+    let hasEstimatedPrices = false;
+    for (const sup of firm.supplies) {
+      const entry = priceMap.get(sup.symbol);
+      if (entry && entry.price > 0 && sup.count > 0) {
+        estimatedInventoryValue += sup.count * entry.price;
+        pricedSupplyCount += 1;
+        if (entry.isEstimated) {
+          hasEstimatedPrices = true;
         }
       }
     }
@@ -206,6 +369,7 @@
       formulaCount: firm.formulas.length,
       estimatedInventoryValue,
       pricedSupplyCount,
+      hasEstimatedPrices,
       marketActivity,
       topSupplies,
     };
@@ -371,8 +535,9 @@
 
   function annotateFirmOffers(firm, kind, market) {
     const offers = kind === 'buy' ? firm.buyOffers : firm.sellOffers;
-    // Track cumulative stock reservation per symbol across offers of the same symbol
+    // Track cumulative stock/cash reservation per symbol across offers of the same symbol
     const reservedBySymbol = new Map();
+    const spentBySymbol = new Map();
 
     return offers.map((offer) => {
       const currentStock = firm.suppliesBySymbol.get(offer.symbol) || 0;
@@ -407,26 +572,29 @@
           constraintNote = `Stock caps offer to ${capped} of ${offer.count}`;
         }
       } else {
-        // Buy offer: check stock_limit (max_stock) and money ceiling
+        // Buy offer: check stock_limit (max_stock) and remaining money for this symbol
         let maxByStock = Infinity;
         if (offer.stockLimit !== null) {
           const projectedStock = currentStock + alreadyReserved;
           maxByStock = Math.max(0, offer.stockLimit - projectedStock);
         }
+        const alreadySpent = spentBySymbol.get(offer.symbol) || 0;
+        const remainingMoney = Math.max(0, firm.money - alreadySpent);
         const maxByMoney =
-          offer.price > 0 ? Math.floor(Math.max(0, firm.money) / offer.price) : 0;
+          offer.price > 0 ? Math.floor(remainingMoney / offer.price) : 0;
         const baseLimit = offer.count !== null ? offer.count : Infinity;
         const capped = Math.min(baseLimit, maxByStock, maxByMoney);
         effectiveMaxCount = Number.isFinite(capped) ? capped : null;
-        if (Number.isFinite(capped)) {
+        if (Number.isFinite(capped) && capped > 0) {
           reservedBySymbol.set(offer.symbol, alreadyReserved + capped);
+          spentBySymbol.set(offer.symbol, alreadySpent + capped * offer.price);
         }
         if (capped === 0) {
           isZeroEffective = true;
           if (maxByStock === 0) {
             constraintNote = `Stock (${currentStock + alreadyReserved}) already at/above max (${offer.stockLimit})`;
           } else if (maxByMoney === 0) {
-            constraintNote = `Insufficient cash ($${firm.money.toFixed(2)} < $${offer.price})`;
+            constraintNote = `Insufficient cash ($${remainingMoney.toFixed(2)} < $${offer.price})`;
           }
         } else if (
           offer.stockLimit !== null &&
@@ -450,6 +618,7 @@
 
   return {
     buildLookupMaps,
+    computeSupplyPriceMap,
     computeFirmMarketActivity,
     computeEconomySummary,
     computeFirmSummary,

@@ -339,10 +339,20 @@
     const lookups = analyzer.buildLookupMaps(state);
     const econ = analyzer.computeEconomySummary(state.save, state.supplyTypes);
 
+    const priceMap = analyzer.computeSupplyPriceMap(
+      state.save,
+      state.productionRules
+    );
+
     // Build rows with computed summaries
     const rows = state.save.firms.map((firm) => ({
       firm,
-      summary: analyzer.computeFirmSummary(firm, state.save),
+      summary: analyzer.computeFirmSummary(
+        firm,
+        state.save,
+        state.productionRules,
+        priceMap
+      ),
     }));
 
     // Filter
@@ -575,10 +585,22 @@
     `;
   }
 
+  function formatColoredOffer(count, symbol, rawPrice, stockLimit) {
+    const countHtml =
+      count !== null && count !== undefined
+        ? `<span class="offer-part-count">${escapeHtml(count)}</span>`
+        : '';
+    const symHtml = `<span class="offer-part-symbol">${escapeHtml(symbol)}</span>`;
+    const priceHtml = `<span class="offer-part-sep">@</span><span class="offer-part-price">${escapeHtml(rawPrice)}</span>`;
+    const limitHtml =
+      stockLimit !== null && stockLimit !== undefined
+        ? `<span class="offer-part-sep">/</span><span class="offer-part-limit">${escapeHtml(stockLimit)}</span>`
+        : '';
+    return `<span class="offer-code">${countHtml}${symHtml}${priceHtml}${limitHtml}</span>`;
+  }
+
   function renderOfferTable(offers, kind, supplyMap) {
     const isBuy = kind === 'buy';
-    const limitHeader = isBuy ? 'Max Stock' : 'Min Keep';
-    const priceHeader = isBuy ? 'Max Price' : 'Min Price';
 
     if (offers.length === 0) {
       return `<div class="empty-note">No ${isBuy ? 'buy' : 'sell'} offers configured for this firm.</div>`;
@@ -587,50 +609,49 @@
     const rowsHtml = offers
       .map((offer) => {
         const def = supplyMap.get(offer.symbol);
+        const supplyTitle = def
+          ? `${def.name}${def.description ? ' — ' + def.description : ''}`
+          : offer.symbol || '';
         const supplyLabel = def
-          ? `<div><span class="symbol-tag">${escapeHtml(offer.symbol)}</span></div><div class="offer-note">${escapeHtml(def.name)}</div>`
+          ? `<button type="button" class="symbol-tag symbol-tag--link" data-jump-supply="${escapeHtml(offer.symbol)}" title="${escapeHtml(supplyTitle)}">${escapeHtml(offer.symbol)}</button>`
           : `<span class="symbol-tag">${escapeHtml(offer.symbol || '?')}</span>`;
 
-        const qtyHtml = offer.isUnlimited
-          ? `<span class="badge badge-neutral">Unlimited</span>`
-          : `<strong>${formatInt(offer.count)}</strong>`;
+        const rawHtml = offer.ok
+          ? formatColoredOffer(offer.count, offer.symbol, offer.rawPrice, offer.stockLimit)
+          : `<span class="offer-code offer-part-error" title="${escapeHtml(offer.errors.join('; '))}">${escapeHtml(offer.raw)}</span>`;
 
-        const limitHtml =
-          offer.stockLimit !== null
-            ? `<span class="badge ${isBuy ? 'badge-buy' : 'badge-warn'}">${isBuy ? '&le;' : '&ge;'} ${formatInt(offer.stockLimit)}</span>`
-            : `<span class="card-subtitle">&mdash;</span>`;
+        let effectiveHtml = '<span class="card-subtitle">&mdash;</span>';
+        if (offer.ok) {
+          if (offer.isZeroEffective || offer.effectiveMaxCount === 0) {
+            effectiveHtml = `<span class="card-subtitle" title="${escapeHtml(offer.constraintNote || 'No effective units')}">&mdash;</span>`;
+          } else {
+            const effCode = formatColoredOffer(
+              offer.effectiveMaxCount,
+              offer.symbol,
+              offer.rawPrice,
+              null
+            );
+            effectiveHtml = offer.constraintNote
+              ? `<span title="${escapeHtml(offer.constraintNote)}">${effCode}</span>`
+              : effCode;
+          }
+        }
 
-        let marketCompare = '';
+        let lastMktHtml = '<span class="card-subtitle">&mdash;</span>';
         if (offer.marketPrice !== null) {
           const competitive = isBuy
             ? offer.price >= offer.marketPrice
             : offer.price <= offer.marketPrice;
-          marketCompare = `<div class="offer-note">Last mkt: ${formatPrice(offer.marketPrice)} ${competitive ? '(in-range)' : '(out-of-range)'}</div>`;
+          lastMktHtml = `<span title="Last market clearing price (${competitive ? 'in-range' : 'out-of-range'})">${formatPrice(offer.marketPrice)}</span>`;
         }
-
-        const statusNote = offer.constraintNote
-          ? `<div class="offer-note offer-note--warn">${escapeHtml(offer.constraintNote)}</div>`
-          : '';
-
-        const invalidNote = !offer.ok
-          ? `<div class="offer-note" style="color:var(--red);">${escapeHtml(offer.errors.join('; '))}</div>`
-          : '';
-
-        const stockInfo = `<div>Hold: <strong>${formatInt(offer.currentStock)}</strong>${
-          offer.effectiveMaxCount !== null
-            ? ` &middot; Eff: <strong>${formatInt(offer.effectiveMaxCount)}</strong>`
-            : ''
-        }</div>${statusNote}${marketCompare}${invalidNote}`;
 
         return `
           <tr class="${offer.isZeroEffective ? 'row-muted' : ''}">
-            <td><span class="order-badge">#${offer.order}</span></td>
             <td>${supplyLabel}</td>
-            <td class="num">${qtyHtml}</td>
-            <td class="num"><strong>${formatPrice(offer.price)}</strong></td>
-            <td class="num">${limitHtml}</td>
-            <td>${stockInfo}</td>
-            <td class="mono">${escapeHtml(offer.raw)}</td>
+            <td>${rawHtml}</td>
+            <td>${effectiveHtml}</td>
+            <td class="num">${formatInt(offer.currentStock)}</td>
+            <td class="num">${lastMktHtml}</td>
           </tr>
         `;
       })
@@ -638,16 +659,14 @@
 
     return `
       <div class="table-wrap">
-        <table class="data-table">
+        <table class="data-table data-table--compact">
           <thead>
             <tr>
-              <th style="width:52px;">#</th>
               <th>Supply</th>
-              <th class="num">Qty</th>
-              <th class="num">${priceHeader}</th>
-              <th class="num">${limitHeader}</th>
-              <th>Stock &amp; Context</th>
               <th>Raw</th>
+              <th>Effective</th>
+              <th class="num">Stock</th>
+              <th class="num">Last Mkt</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -682,7 +701,16 @@
         : null;
 
     const lookups = analyzer.buildLookupMaps(state);
-    const summary = analyzer.computeFirmSummary(firm, state.save);
+    const priceMap = analyzer.computeSupplyPriceMap(
+      state.save,
+      state.productionRules
+    );
+    const summary = analyzer.computeFirmSummary(
+      firm,
+      state.save,
+      state.productionRules,
+      priceMap
+    );
     const dryRun = analyzer.simulateFirmProductionDryRun(firm, lookups.ruleMap);
     const buyOffersAnnotated = analyzer.annotateFirmOffers(
       firm,
@@ -712,35 +740,39 @@
     }
 
     const hasMarket = Boolean(state.save.market);
+    const showPriceCols = hasMarket || priceMap.size > 0;
     const suppliesRowsHtml =
       sortedSupplies.length === 0
-        ? `<tr><td colspan="${hasMarket ? 6 : 4}" class="empty-note">This firm currently holds no supplies.</td></tr>`
+        ? `<tr><td colspan="${showPriceCols ? 5 : 3}" class="empty-note">This firm currently holds no supplies.</td></tr>`
         : sortedSupplies
             .map((sup) => {
               const def = lookups.supplyMap.get(sup.symbol);
-              const marketRec =
-                state.save.market && state.save.market[sup.symbol]
-                  ? state.save.market[sup.symbol]
-                  : null;
-              const marketPrice = marketRec ? marketRec.marketPrice : null;
-              const estVal =
-                marketPrice !== null ? sup.count * marketPrice : null;
+              const priceEntry = priceMap.get(sup.symbol) || null;
+              const estVal = priceEntry ? sup.count * priceEntry.price : null;
 
               const nameCell = def
-                ? `<strong>${escapeHtml(def.name)}</strong>${
-                    def.description
-                      ? `<div class="offer-note">${escapeHtml(def.description)}</div>`
-                      : ''
-                  }`
+                ? `<button type="button" class="inline-firm-link" data-jump-supply="${escapeHtml(sup.symbol)}"${
+                    def.description ? ` title="${escapeHtml(def.description)}"` : ''
+                  }>${escapeHtml(def.name)}</button>`
                 : `<span class="card-subtitle">${state.supplyTypes ? 'Undefined symbol' : 'Load SupplyTypes.json for name'}</span>`;
 
-              const defOrderCell = def
-                ? `<span class="order-badge" title="Market clearing order in SupplyTypes.json">#${def.order}</span>`
-                : `<span class="card-subtitle">&mdash;</span>`;
+              let priceCellHtml = '<span class="card-subtitle">&mdash;</span>';
+              if (priceEntry) {
+                priceCellHtml = priceEntry.isEstimated
+                  ? `<em class="price-estimated" title="${escapeHtml(priceEntry.detail)}">${formatPrice(priceEntry.price)}</em>`
+                  : `<span title="${escapeHtml(priceEntry.detail)}">${formatPrice(priceEntry.price)}</span>`;
+              }
 
-              const marketCols = hasMarket
-                ? `<td class="num">${marketPrice !== null ? formatPrice(marketPrice) : '<span class="card-subtitle">&mdash;</span>'}</td>
-                   <td class="num">${estVal !== null ? formatMoney(estVal) : '<span class="card-subtitle">&mdash;</span>'}</td>`
+              let estValCellHtml = '<span class="card-subtitle">&mdash;</span>';
+              if (estVal !== null) {
+                estValCellHtml = priceEntry.isEstimated
+                  ? `<em class="price-estimated" title="${escapeHtml(priceEntry.detail)}">${formatMoney(estVal)}</em>`
+                  : formatMoney(estVal);
+              }
+
+              const priceCols = showPriceCols
+                ? `<td class="num">${priceCellHtml}</td>
+                   <td class="num">${estValCellHtml}</td>`
                 : '';
 
               return `
@@ -748,8 +780,7 @@
                   <td><span class="symbol-tag">${escapeHtml(sup.symbol)}</span></td>
                   <td>${nameCell}</td>
                   <td class="num"><strong>${formatInt(sup.count)}</strong></td>
-                  <td class="num">${defOrderCell}</td>
-                  ${marketCols}
+                  ${priceCols}
                 </tr>
               `;
             })
@@ -824,29 +855,7 @@
         })
         .join('');
 
-      let dryRunSummaryHtml = '';
-      if (dryRun && (dryRun.totalOutputs.length > 0 || dryRun.projectedGoldMoney > 0)) {
-        const outChips = dryRun.totalOutputs
-          .map((o) => {
-            const fracNote = o.isFractional
-              ? ` (${o.chanceOfCeilPct}% chance of ${o.ceilVal}, ${Math.round((100 - o.chanceOfCeilPct) * 10) / 10}% chance of ${o.floorVal})`
-              : '';
-            return `<span class="supply-chip" title="${escapeHtml(supplyDisplayName(o.symbol, lookups.supplyMap) || o.symbol)}${escapeHtml(fracNote)}"><span class="supply-chip__count">${formatNumber(o.amount)}</span><span class="supply-chip__sym">${escapeHtml(o.symbol)}</span>${o.isFractional ? `<span class="card-subtitle">${escapeHtml(fracNote)}</span>` : ''}</span>`;
-          })
-          .join('');
-        const goldChip =
-          dryRun.projectedGoldMoney > 0
-            ? `<span class="badge badge-ok">+${formatMoney(dryRun.projectedGoldMoney)} from GOLD</span>`
-            : '';
-        dryRunSummaryHtml = `
-          <div class="dryrun-summary">
-            <h4>Next Production Phase Preview (from current inventory, in formula order)</h4>
-            <div class="chip-list">${outChips}${goldChip}</div>
-          </div>
-        `;
-      }
-
-      formulasBodyHtml = `<div class="formula-list">${formulaCards}</div>${dryRunSummaryHtml}`;
+      formulasBodyHtml = `<div class="formula-list">${formulaCards}</div>`;
     }
 
     // Firm Market Activity section (optional)
@@ -860,6 +869,12 @@
           : ma.entries
               .map((entry) => {
                 const def = lookups.supplyMap.get(entry.symbol);
+                const supplyTitle = def
+                  ? `${def.name}${def.description ? ' — ' + def.description : ''}`
+                  : entry.symbol;
+                const supplyTagHtml = def
+                  ? `<button type="button" class="symbol-tag symbol-tag--link" data-jump-supply="${escapeHtml(entry.symbol)}" title="${escapeHtml(supplyTitle)}">${escapeHtml(entry.symbol)}</button>`
+                  : `<span class="symbol-tag">${escapeHtml(entry.symbol)}</span>`;
                 const buyOffText =
                   entry.buyOffers.length > 0
                     ? entry.buyOffers
@@ -875,10 +890,7 @@
                 const net = entry.earned - entry.spent;
                 return `
                   <tr>
-                    <td>
-                      <span class="symbol-tag">${escapeHtml(entry.symbol)}</span>
-                      ${def ? `<div class="offer-note">${escapeHtml(def.name)}</div>` : ''}
-                    </td>
+                    <td>${supplyTagHtml}</td>
                     <td class="num">${entry.marketPrice !== null ? formatPrice(entry.marketPrice) : '<span class="card-subtitle">No clear</span>'}</td>
                     <td class="mono">${escapeHtml(buyOffText)}</td>
                     <td class="mono">${escapeHtml(sellOffText)}</td>
@@ -908,7 +920,7 @@
             </div>
           </div>
           <div class="table-wrap">
-            <table class="data-table">
+            <table class="data-table data-table--compact">
               <thead>
                 <tr>
                   <th>Supply</th>
@@ -953,43 +965,25 @@
               <span>${escapeHtml(firm.name)}</span>
               ${typeBadgeHtml(firm.firmType)}
             </h1>
-            <div class="firm-hero-meta">
-              <span>Save Priority <strong>#${firm.order}</strong> of ${state.save.firms.length}</span>
-              <span>&middot;</span>
-              <span>${summary.distinctSupplies} supply type${summary.distinctSupplies === 1 ? '' : 's'} (${formatInt(summary.totalSupplyUnits)} units)</span>
+          </div>
+          <div class="firm-hero-metrics">
+            ${
+              summary.pricedSupplyCount > 0
+                ? `<div class="firm-hero-metric">
+                     <div class="firm-hero-metric__label">Est. Priced Inventory Value</div>
+                     <div class="firm-hero-metric__val">${
+                       summary.hasEstimatedPrices
+                         ? `<em class="price-estimated" title="Includes prices estimated from production formulas or market offers">${formatMoney(summary.estimatedInventoryValue)}</em>`
+                         : formatMoney(summary.estimatedInventoryValue)
+                     }</div>
+                   </div>`
+                : ''
+            }
+            <div class="firm-hero-money">
+              <div class="firm-hero-money__label">Cash Balance</div>
+              <div class="firm-hero-money__val">${formatMoney(firm.money)}</div>
             </div>
           </div>
-          <div class="firm-hero-money">
-            <div class="firm-hero-money__label">Cash Balance</div>
-            <div class="firm-hero-money__val">${formatMoney(firm.money)}</div>
-          </div>
-        </div>
-
-        <div class="firm-stats-strip">
-          <div class="firm-stat">
-            <span class="firm-stat__label">Supplies Held</span>
-            <span class="firm-stat__val">${summary.distinctSupplies} types / ${formatInt(summary.totalSupplyUnits)} units</span>
-          </div>
-          <div class="firm-stat">
-            <span class="firm-stat__label">Buy Offers</span>
-            <span class="firm-stat__val">${summary.buyOfferCount}</span>
-          </div>
-          <div class="firm-stat">
-            <span class="firm-stat__label">Sell Offers</span>
-            <span class="firm-stat__val">${summary.sellOfferCount}</span>
-          </div>
-          <div class="firm-stat">
-            <span class="firm-stat__label">Production Formulas</span>
-            <span class="firm-stat__val">${summary.formulaCount}</span>
-          </div>
-          ${
-            hasMarket && summary.pricedSupplyCount > 0
-              ? `<div class="firm-stat">
-                   <span class="firm-stat__label">Est. Priced Inventory Value</span>
-                   <span class="firm-stat__val">${formatMoney(summary.estimatedInventoryValue)}</span>
-                 </div>`
-              : ''
-          }
         </div>
       </section>
 
@@ -1010,14 +1004,13 @@
           </div>
         </div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table data-table--compact">
             <thead>
               <tr>
                 <th>Symbol</th>
-                <th>Name &amp; Description</th>
+                <th>Name</th>
                 <th class="num">Count</th>
-                <th class="num">Market Order</th>
-                ${hasMarket ? '<th class="num">Last Market Price</th><th class="num">Est. Value</th>' : ''}
+                ${showPriceCols ? '<th class="num">Price</th><th class="num">Est. Value</th>' : ''}
               </tr>
             </thead>
             <tbody>${suppliesRowsHtml}</tbody>
@@ -1025,27 +1018,29 @@
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-header">
-          <div class="card-title-group">
-            <h2 class="card-title">Buy Offers</h2>
-            <span class="badge badge-buy">${firm.buyOffers.length}</span>
+      <div class="two-col-grid">
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Buy Offers</h2>
+              <span class="badge badge-buy">${firm.buyOffers.length}</span>
+            </div>
+            <span class="card-subtitle">Evaluated first-to-last per supply</span>
           </div>
-          <span class="card-subtitle">Evaluated first-to-last per supply</span>
-        </div>
-        ${renderOfferTable(buyOffersAnnotated, 'buy', lookups.supplyMap)}
-      </section>
+          ${renderOfferTable(buyOffersAnnotated, 'buy', lookups.supplyMap)}
+        </section>
 
-      <section class="card">
-        <div class="card-header">
-          <div class="card-title-group">
-            <h2 class="card-title">Sell Offers</h2>
-            <span class="badge badge-sell">${firm.sellOffers.length}</span>
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Sell Offers</h2>
+              <span class="badge badge-sell">${firm.sellOffers.length}</span>
+            </div>
+            <span class="card-subtitle">Evaluated first-to-last per supply</span>
           </div>
-          <span class="card-subtitle">Evaluated first-to-last per supply</span>
-        </div>
-        ${renderOfferTable(sellOffersAnnotated, 'sell', lookups.supplyMap)}
-      </section>
+          ${renderOfferTable(sellOffersAnnotated, 'sell', lookups.supplyMap)}
+        </section>
+      </div>
 
       <section class="card">
         <div class="card-header">
@@ -1192,8 +1187,9 @@
             ? `<td class="num">${agg ? formatInt(agg.firmCount) : '0'}</td>
                <td class="num"><strong>${agg ? formatInt(agg.totalCount) : '0'}</strong></td>`
             : '';
+          const isHighlighted = state.highlightedSupplySymbol === st.symbol;
           return `
-            <tr>
+            <tr data-supply-def="${escapeHtml(st.symbol)}"${isHighlighted ? ' class="row-highlighted"' : ''}>
               <td><span class="order-badge" title="Market Phase clearing order">#${st.order}</span></td>
               <td><span class="symbol-tag">${escapeHtml(st.symbol)}</span></td>
               <td><strong>${escapeHtml(st.name)}</strong>${goldNote}</td>

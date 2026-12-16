@@ -46,6 +46,9 @@
       hash = '#market';
     } else if (s.activeView === 'definitions') {
       hash = `#definitions/${encodeURIComponent(s.activeDefinitionsTab)}`;
+      if (s.activeDefinitionsTab === 'supplies' && s.highlightedSupplySymbol) {
+        hash += `/${encodeURIComponent(s.highlightedSupplySymbol)}`;
+      }
     }
     return {
       hash,
@@ -55,8 +58,23 @@
         selectedFirmName: s.selectedFirmName,
         activeDefinitionsTab: s.activeDefinitionsTab,
         firmTypeFilter: s.firmTypeFilter,
+        highlightedSupplySymbol: s.highlightedSupplySymbol,
       },
     };
+  }
+
+  function scrollToHighlightedSupply(symbol, smooth) {
+    if (!symbol) return;
+    const rows = els.mainContent.querySelectorAll('tr[data-supply-def]');
+    for (const row of rows) {
+      if (row.dataset.supplyDef === symbol) {
+        row.scrollIntoView({
+          behavior: smooth ? 'smooth' : 'auto',
+          block: 'center',
+        });
+        return;
+      }
+    }
   }
 
   function updateHashFromState(options) {
@@ -70,7 +88,8 @@
       currentState.activeView === historyState.activeView &&
       currentState.selectedFirmName === historyState.selectedFirmName &&
       currentState.activeDefinitionsTab === historyState.activeDefinitionsTab &&
-      currentState.firmTypeFilter === historyState.firmTypeFilter;
+      currentState.firmTypeFilter === historyState.firmTypeFilter &&
+      currentState.highlightedSupplySymbol === historyState.highlightedSupplySymbol;
 
     if (sameRoute) {
       return;
@@ -107,24 +126,38 @@
         selectedFirmName: eventState.selectedFirmName ?? s.selectedFirmName,
         activeDefinitionsTab: eventState.activeDefinitionsTab || s.activeDefinitionsTab,
         firmTypeFilter: eventState.firmTypeFilter || 'all',
+        highlightedSupplySymbol: eventState.highlightedSupplySymbol || null,
       };
     } else {
       const hash = window.location.hash || '';
       if (hash.startsWith('#firm/')) {
         const name = decodeURIComponent(hash.slice(6));
         if (name) {
-          nextPatch = { activeView: 'firm', selectedFirmName: name };
+          nextPatch = {
+            activeView: 'firm',
+            selectedFirmName: name,
+            highlightedSupplySymbol: null,
+          };
         }
       } else if (hash === '#market') {
-        nextPatch = { activeView: 'market' };
+        nextPatch = { activeView: 'market', highlightedSupplySymbol: null };
       } else if (hash.startsWith('#definitions')) {
-        const tab = hash.split('/')[1] || 'supplies';
+        const parts = hash.split('/');
+        const tab = parts[1] || 'supplies';
         const validTab = ['supplies', 'rules', 'firm-types'].includes(tab)
           ? tab
           : 'supplies';
-        nextPatch = { activeView: 'definitions', activeDefinitionsTab: validTab };
+        const sym =
+          validTab === 'supplies' && parts[2]
+            ? decodeURIComponent(parts[2])
+            : null;
+        nextPatch = {
+          activeView: 'definitions',
+          activeDefinitionsTab: validTab,
+          highlightedSupplySymbol: sym,
+        };
       } else {
-        nextPatch = { activeView: 'firms' };
+        nextPatch = { activeView: 'firms', highlightedSupplySymbol: null };
       }
     }
 
@@ -133,7 +166,13 @@
     const changed = Object.keys(nextPatch).some((k) => s[k] !== nextPatch[k]);
     if (changed) {
       store.setState(nextPatch);
-      if (shouldScrollTop) {
+      if (
+        nextPatch.activeView === 'definitions' &&
+        nextPatch.activeDefinitionsTab === 'supplies' &&
+        nextPatch.highlightedSupplySymbol
+      ) {
+        scrollToHighlightedSupply(nextPatch.highlightedSupplySymbol, false);
+      } else if (shouldScrollTop) {
         window.scrollTo({ top: 0 });
       }
     }
@@ -401,7 +440,7 @@
   els.mainNav.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-nav]');
     if (!btn) return;
-    store.setState({ activeView: btn.dataset.nav });
+    store.setState({ activeView: btn.dataset.nav, highlightedSupplySymbol: null });
     updateHashFromState();
     window.scrollTo({ top: 0 });
   });
@@ -476,11 +515,26 @@
       return;
     }
 
+    const jumpSupply = e.target.closest('[data-jump-supply]');
+    if (jumpSupply) {
+      const symbol = jumpSupply.dataset.jumpSupply;
+      store.setState({
+        activeView: 'definitions',
+        activeDefinitionsTab: 'supplies',
+        defSearch: '',
+        highlightedSupplySymbol: symbol,
+      });
+      updateHashFromState();
+      scrollToHighlightedSupply(symbol, true);
+      return;
+    }
+
     const defTab = e.target.closest('[data-def-tab]');
     if (defTab) {
       store.setState({
         activeDefinitionsTab: defTab.dataset.defTab,
         defSearch: '',
+        highlightedSupplySymbol: null,
       });
       updateHashFromState();
       return;

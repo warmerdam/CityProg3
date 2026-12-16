@@ -278,16 +278,51 @@ test('render produces firm list, single-firm view, market view, and escapes HTML
   // Single-Firm view
   store.setState({ activeView: 'firm', selectedFirmName: 'Acme <Corp> & Co' });
   const firmHtml = render.renderMainContent(store.state);
+  assert.ok(!firmHtml.includes('Save Priority'));
+  assert.ok(!firmHtml.includes('Supplies Held'));
+  assert.ok(firmHtml.includes('Cash Balance'));
   assert.ok(firmHtml.includes('Supplies Inventory'));
+  assert.ok(firmHtml.includes('data-table--compact'));
+  assert.ok(firmHtml.includes('<th>Name</th>'));
+  assert.ok(firmHtml.includes('<th class="num">Price</th>'));
+  assert.ok(!firmHtml.includes('Last Market Price'));
+  assert.ok(!firmHtml.includes('Name &amp; Description'));
+  assert.ok(!firmHtml.includes('Market Order'));
+  assert.ok(firmHtml.includes('data-jump-supply="FT"'));
   assert.ok(firmHtml.includes('Buy Offers'));
   assert.ok(firmHtml.includes('Sell Offers'));
+  assert.ok(firmHtml.includes('<th>Raw</th>'));
+  assert.ok(firmHtml.includes('<th>Effective</th>'));
+  assert.ok(firmHtml.includes('<th class="num">Stock</th>'));
+  assert.ok(firmHtml.includes('<th class="num">Last Mkt</th>'));
+  assert.ok(!firmHtml.includes('Max Stock'));
+  assert.ok(!firmHtml.includes('Min Keep'));
+  assert.ok(
+    firmHtml.includes(
+      '<span class="offer-code"><span class="offer-part-count">10</span><span class="offer-part-symbol">GRAIN</span><span class="offer-part-sep">@</span><span class="offer-part-price">2.5</span><span class="offer-part-sep">/</span><span class="offer-part-limit">50</span></span>'
+    )
+  );
+  assert.ok(
+    firmHtml.includes(
+      '<span class="offer-code"><span class="offer-part-count">10</span><span class="offer-part-symbol">GRAIN</span><span class="offer-part-sep">@</span><span class="offer-part-price">2.5</span></span>'
+    )
+  );
+  assert.ok(
+    firmHtml.includes(
+      '<span class="offer-code"><span class="offer-part-count">5</span><span class="offer-part-symbol">CP</span><span class="offer-part-sep">@</span><span class="offer-part-price">4</span><span class="offer-part-sep">/</span><span class="offer-part-limit">1</span></span>'
+    )
+  );
   assert.ok(firmHtml.includes('Production Formula Orders'));
-  assert.ok(firmHtml.includes('10GRAIN@2.5/50'));
-  assert.ok(firmHtml.includes('5CP@4/1'));
   assert.ok(firmHtml.includes('make-consumer-products'));
   assert.ok(!firmHtml.includes('Consumes:'));
   assert.ok(!firmHtml.includes('Produces:'));
+  assert.ok(!firmHtml.includes('Next Production Phase Preview'));
   assert.ok(firmHtml.includes('Recent Market Phase Activity'));
+  const marketActivitySection = firmHtml.slice(
+    firmHtml.indexOf('Recent Market Phase Activity')
+  );
+  assert.ok(marketActivitySection.includes('data-table--compact'));
+  assert.ok(!marketActivitySection.includes('<div class="offer-note">'));
 
   // Market view
   store.setState({ activeView: 'market' });
@@ -295,8 +330,115 @@ test('render produces firm list, single-firm view, market view, and escapes HTML
   assert.ok(marketHtml.includes('CP'));
   assert.ok(marketHtml.includes('Acme &lt;Corp&gt; &amp; Co'));
 
-  // Definitions view
-  store.setState({ activeView: 'definitions', activeDefinitionsTab: 'supplies' });
+  // Definitions view with highlighted supply
+  store.setState({
+    activeView: 'definitions',
+    activeDefinitionsTab: 'supplies',
+    highlightedSupplySymbol: 'FT',
+  });
   const defHtml = render.renderMainContent(store.state);
   assert.ok(defHtml.includes('Supply Types'));
+  assert.ok(defHtml.includes('data-supply-def="FT" class="row-highlighted"'));
+});
+
+test('computeSupplyPriceMap values supplies via market price, formula cost, and lowest offer', () => {
+  const rulesRes = parsers.validateProductionRules([
+    { name: 'smelt-steel', formula: '1FN + 1I + 1E + 1LAB ==> 1FN + 1S', 'firm-types': ['industrial'] },
+    { name: 'build-factory', formula: '3LAB + 2L + 1S ==> 1FT', 'firm-types': ['*'] },
+    { name: 'regular-labor', formula: '1POP + 1H + 1FOOD + 1CP ==> 1.01POP + 1H + 1LAB', 'firm-types': ['workers'] },
+    { name: 'build-house', formula: '1LAB + 1L ==> 1H', 'firm-types': ['*'] },
+  ]);
+  assert.equal(rulesRes.ok, true);
+
+  const saveRes = parsers.validateSaveData({
+    firms: [
+      {
+        name: 'Stelco',
+        'firm-type': 'industrial',
+        money: 100,
+        supplies: [
+          { symbol: 'LAB', count: 2 },
+          { symbol: 'S', count: 3 },
+          { symbol: 'FT', count: 1 },
+          { symbol: 'LANDA', count: 1 },
+          { symbol: 'POP', count: 5 },
+        ],
+        formulas: ['smelt-steel'],
+      },
+    ],
+    market: {
+      LAB: { 'market-price': 8.0, 'buy-offers': [], 'sell-offers': [], buys: [], sells: [] },
+      I: { 'market-price': 10.5, 'buy-offers': [], 'sell-offers': [], buys: [], sells: [] },
+      E: { 'market-price': 1.0, 'buy-offers': [], 'sell-offers': [], buys: [], sells: [] },
+      L: { 'market-price': 5.0, 'buy-offers': [], 'sell-offers': [], buys: [], sells: [] },
+      FOOD: { 'market-price': 2.7, 'buy-offers': [], 'sell-offers': [], buys: [], sells: [] },
+      CP: { 'market-price': 2.6, 'buy-offers': [], 'sell-offers': [], buys: [], sells: [] },
+      S: {
+        'market-price': null,
+        'buy-offers': [],
+        'sell-offers': [{ firm: 'Stelco', count: 2, price: 34.0 }],
+        buys: [],
+        sells: [],
+      },
+      LANDA: {
+        'market-price': null,
+        'buy-offers': [{ firm: 'Stelco', count: 1, price: 420.0 }],
+        'sell-offers': [{ firm: 'Stelco', count: 1, price: 500.0 }],
+        buys: [],
+        sells: [],
+      },
+    },
+  });
+  assert.equal(saveRes.ok, true);
+
+  const priceMap = analyzer.computeSupplyPriceMap(saveRes.save, rulesRes.productionRules);
+
+  // Tier 1: Direct market clearing price
+  assert.equal(priceMap.get('LAB').price, 8.0);
+  assert.equal(priceMap.get('LAB').source, 'market');
+  assert.equal(priceMap.get('LAB').isEstimated, false);
+
+  // Tier 2 (pass 1): Formula cost ignoring non-consumed catalyst 1FN (10.5 + 1 + 8 = 19.5)
+  assert.equal(priceMap.get('S').price, 19.5);
+  assert.equal(priceMap.get('S').source, 'formula');
+  assert.equal(priceMap.get('S').isEstimated, true);
+
+  // Tier 2 (pass 2): Chained formula cost (3*8 + 2*5 + 1*19.5 = 53.5)
+  assert.equal(priceMap.get('FT').price, 53.5);
+  assert.equal(priceMap.get('FT').source, 'formula');
+  assert.equal(priceMap.get('FT').isEstimated, true);
+
+  // Tier 3: Lowest market offer across buy and sell offers
+  assert.equal(priceMap.get('LANDA').price, 420.0);
+  assert.equal(priceMap.get('LANDA').source, 'offer');
+  assert.equal(priceMap.get('LANDA').isEstimated, true);
+
+  // Multi-output rule (regular-labor) should not assign a bogus price to POP
+  assert.equal(priceMap.has('POP'), false);
+
+  // Firm estimated inventory value uses all three tiers: 2*8 + 3*19.5 + 1*53.5 + 1*420 = 548.0
+  const summary = analyzer.computeFirmSummary(
+    saveRes.save.firms[0],
+    saveRes.save,
+    rulesRes.productionRules,
+    priceMap
+  );
+  assert.equal(summary.estimatedInventoryValue, 548.0);
+  assert.equal(summary.pricedSupplyCount, 4);
+  assert.equal(summary.hasEstimatedPrices, true);
+
+  // Rendered single-firm view italicizes estimated prices and not direct market prices
+  const html = render.renderMainContent({
+    save: saveRes.save,
+    supplyTypes: null,
+    productionRules: rulesRes.productionRules,
+    firmTypes: null,
+    activeView: 'firm',
+    selectedFirmName: 'Stelco',
+    supplySortBy: 'save-order',
+  });
+  assert.ok(html.includes('<em class="price-estimated" title="Estimated from formula &quot;smelt-steel&quot; (consumed: 1I + 1E + 1LAB)">$19.50</em>'));
+  assert.ok(html.includes('<em class="price-estimated" title="Estimated from lowest market offer">$420.00</em>'));
+  assert.ok(html.includes('<span title="Last market clearing price">$8.00</span>'));
+  assert.ok(html.includes('$548.00'));
 });
